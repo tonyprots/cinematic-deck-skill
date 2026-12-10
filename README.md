@@ -1,55 +1,87 @@
 <div align="center">
 
-# cinematic-deck: cinematic three.js presentations for Claude Code and Codex
+# cinematic-deck
 
-**An agent skill that turns a talk or a slide deck into an interactive cinematic presentation: procedural 3D worlds, long camera moves, staged reveals and material transitions, all in one offline HTML file.**
+**Turn a talk or a slide deck into a cinematic presentation: procedural 3D worlds, long camera moves and staged reveals, written in three.js by your AI agent.**
 
-Written in code, not generated: every surface, light and camera move is authored in three.js/WebGL.
-The skill directs the agent from a storyboard to a reference scene to a rehearsed, checked show.
+An agent skill for **Claude Code**, **Codex** and any coding agent that can run a shell.
+Storyboard first, one reference scene at final quality, then the whole show as a single offline HTML file,
+checked for text, contrast, flicker and seams before you see it.
 
-[![Claude Code](https://img.shields.io/badge/Claude_Code-skill-B4462A)](#quick-start)
-[![Codex](https://img.shields.io/badge/Codex-skill-B4462A)](#quick-start)
+[![Claude Code](https://img.shields.io/badge/Claude_Code-skill-B4462A)](#install)
+[![Codex](https://img.shields.io/badge/Codex-skill-B4462A)](#install)
+[![Any agent](https://img.shields.io/badge/any_agent-SKILL.md-B4462A)](#install)
 [![Release](https://img.shields.io/github/v/release/tonyprots/cinematic-deck-skill?label=release&color=B4462A)](https://github.com/tonyprots/cinematic-deck-skill/releases/latest)
-[![MIT](https://img.shields.io/badge/license-MIT-1E1C1A)](LICENSE)
+[![MIT](https://img.shields.io/badge/licence-MIT-1E1C1A)](LICENSE)
 
-<img src="docs/media/preview.jpg" width="880" alt="Six frames from a procedural presentation made with the skill: a lens over a copper plate, a lapping machine, a wave tank with breakwaters, a harbour town at dusk, a solar sail against the Sun and a night sky">
+<img src="docs/media/hero.gif" width="880" alt="cinematic-deck demo: a night-side Earth with city lights and captions, then one camera move dives through clouds and a night city into an open-plan office with people at their desks">
 
-<sub><a href="#quick-start">Quick start</a> · <a href="#how-the-skill-works">How it works</a> · <a href="#production-gates">Production gates</a> · <a href="#whats-inside">What's inside</a> · <a href="#limitations">Limitations</a> · <a href="#по-русски">По-русски</a></sub>
+<sub>One continuous move from a real production made with this skill: planet, city, office, no cuts. On-screen text is replaced with neutral copy.
+Full quality: <a href="docs/media/demo.mp4">MP4, 14 s</a>.</sub>
 
 </div>
 
-## Quick start
+---
 
-Install the skill with the [skills CLI](https://github.com/vercel-labs/skills) and pick your agent (Node.js and npm required):
+## Quick start
 
 ```bash
 npx skills add tonyprots/cinematic-deck-skill --skill cinematic-deck
 ```
 
-Then ask the agent:
+Then ask your agent: *"Use cinematic-deck. Turn deck/index.html into a cinematic keynote with long camera moves.
+Start with the storyboard."* You get a storyboard to approve, then a reference scene, then the full show as one
+HTML file. Other ways to install are [below](#install).
 
-> Use cinematic-deck. Turn my 12-slide product launch deck (deck/index.html) into a cinematic
-> presentation with long camera moves, in the spirit of The Last Boring Slide. Start with the storyboard.
+## Why
 
-What you get, in order:
+A strategy talk usually ends up as 20 slides of bullets that nobody remembers. A cinematic keynote, where the
+audience watches the argument happen, normally needs a motion studio and weeks of work. Video models are quick,
+but they guess: text melts, numbers drift, and the presenter cannot click through it live.
 
-1. **A storyboard sheet**: one card per stop with the on-screen text, the visible action, the transition and a 2D sketch. You approve the scene list here, while changes are cheap.
-2. **A reference scene** at final quality: shader environment, real light, materials, an event in the middle of the camera move. It sets the bar for every other scene.
-3. **The full show** as one offline HTML file: keyboard and touch navigation, speaker notes, reduced-motion path, a visible `scene.beat` frame number for feedback, thematic favicon.
+**cinematic-deck** takes a different route. Your agent writes the show **as code**: every surface, light and
+camera move is three.js and WebGL, every number is the real number, and the result is an interactive deck the
+presenter drives with a clicker. Change one line of copy and only that line changes.
 
-For an ordinary business deck use a slide skill such as [html-deck](https://github.com/tonyprots/html-deck-skill). This skill is for a keynote where the picture carries the argument.
+## What you get
 
-## How the skill works
+- 🗂️ **Storyboard before any 3D.** One card per stop with the on-screen text, the visible action, the transition
+  and a sketch. You fix the scene list here, while changes cost minutes.
+- 🎬 **One reference scene sets the bar.** The first 3D scene is built at final quality (shader environment,
+  physical light, materials, an event in the middle of the camera move) and becomes the kit for every other scene.
+  No grey boxes on a white stage, not even in a preview.
+- 🌍 **Procedural worlds.** A planet, a city, an office, water, optics, space: everything on screen is code.
+  No image generation, stock photos or baked video unless you ask for them.
+- 🎥 **Long takes with something happening.** Push-ins, pullbacks, scale changes from orbit to a desk, crossing a
+  waterline, material transitions that carry the last frame into the next prop.
+- ⏯️ **Built for a live talk.** Beats run on their own, the presenter clicks only where they need to finish a
+  sentence. Keyboard, touch, speaker notes, reduced motion and a visible `scene.beat` number for feedback.
+- 🔤 **Sharp text.** Captions are a separate screen-space layer at native resolution, placed beside what they name,
+  with no blur, no jitter and no white-on-white.
+- 🔍 **Checks a reviewer would make.** Contact sheets of every stop, text gaps under 8 px, WCAG contrast under each
+  caption, a frame-by-frame motion check for flicker and seam jumps, and a search for embedded images and video.
+- 🧪 **Runnable studies, not a blank page.** WebGL worlds for optics, ocean and cosmos, a water column, an orbit,
+  a replication field, a camera rail, a material cut and an aperture pass.
+- 🧭 **Rules from real feedback.** Nine production gates distilled from a 21-slide strategy deck rebuilt as 19
+  scenes over seven feedback rounds, about 120 defects in all. Each gate names the defect it prevents.
 
-- **A change the audience can witness.** Every scene is written as `first image → visible action → inference the audience can now make → object handed to the next scene`. A slide's claim becomes a physical event: a wave meets two breakwaters, a sail casts a shadow on a star.
-- **Procedural by default.** Subjects, surfaces, light, atmosphere and motion are code. No image generation, stock photos or baked video unless you ask for them. Fonts and runtime-generated textures are fine.
-- **Detail budgeted by shot size.** Silhouette for recognition, construction and contact at working distance, tool marks and changing highlights in macro. Seeded noise and screen-space derivatives keep fine detail from shimmering.
-- **Long takes with an event in the middle.** The skill covers camera rails, push-ins and pullbacks, crossing a waterline, scale changes and material transitions that carry the previous frame into the next prop.
-- **Rehearsal, not guesswork.** Capture every beat and seam, inspect contact sheets, measure text gaps and contrast, run a frame-by-frame motion check for flicker and seam jumps.
+<img src="docs/media/gallery.jpg" width="880" alt="Six frames from the same production: Earth at night, an office, a person giving an agent a goal, a row of agents with badges, a knowledge graph and a webinar screen above the sea">
+
+## How it works
+
+<img src="docs/media/pipeline.svg" width="880" alt="Pipeline: storyboard, reference scene, kit, scenes, checks, show">
+
+1. **Storyboard.** The agent reads your deck or talk, writes one line per scene
+   (`first image → visible action → what the audience can now infer → what is handed to the next scene`)
+   and shows you a sheet of 2D cards. **You approve the scene list.**
+2. **Reference scene.** The hardest stop and its outgoing seam, built once at final quality.
+3. **Kit.** Its environment, light rig, materials and text layer become the starting point for every other scene.
+4. **Scenes.** One file per scene, beats that run on their own, seams designed as frame contracts.
+5. **Checks.** Contact sheets, gaps, contrast, motion check and payload search before every showing. Scenes that
+   fall short of the reference are held back, and the agent tells you which.
+6. **Show.** One offline HTML file with fonts embedded, a favicon, notes and a way to revisit any scene.
 
 ## Production gates
-
-The gates come from a real production: a 21-slide strategy deck rebuilt as 19 procedural scenes over seven feedback rounds. About 120 defects traced back to eleven causes. Each gate prevents one class of them.
 
 | Gate | Prevents |
 |---|---|
@@ -63,41 +95,84 @@ The gates come from a real production: a 21-slide strategy deck rebuilt as 19 pr
 | Motion check from the first build | Flicker on floors, monitors and metal that static screenshots never show |
 | Spend tokens where the picture is | Reading 100 KB assets, re-reading references, parallel helpers before the kit exists |
 
-The full reasoning is in [production-lessons.md](skills/cinematic-deck/references/production-lessons.md).
+The reasoning behind each gate is in [production-lessons.md](skills/cinematic-deck/references/production-lessons.md).
+
+## Install
+
+Requirements: a Chromium-based browser with WebGL 2. For the capture and check scripts: **Python 3.9+**,
+[Playwright](https://playwright.dev/python/) with Chromium, and Pillow. Blender only for the optional iris render.
+
+### Any agent, with the skills CLI
+
+```bash
+npx skills add tonyprots/cinematic-deck-skill --skill cinematic-deck
+```
+
+### Claude Code
+
+```bash
+git clone --depth 1 https://github.com/tonyprots/cinematic-deck-skill /tmp/cinematic-deck-skill
+cp -R /tmp/cinematic-deck-skill/skills/cinematic-deck ~/.claude/skills/
+```
+
+Restart Claude Code, then ask: *"Use cinematic-deck. Turn deck/index.html into a cinematic keynote with long
+camera moves. Start with the storyboard."*
+
+### Codex
+
+```bash
+git clone --depth 1 https://github.com/tonyprots/cinematic-deck-skill /tmp/cinematic-deck-skill
+cp -R /tmp/cinematic-deck-skill/skills/cinematic-deck ~/.codex/skills/
+```
+
+### Any other agent
+
+Point your agent at [`skills/cinematic-deck/SKILL.md`](skills/cinematic-deck/SKILL.md). The skill is plain
+Markdown, JavaScript and Python. It needs a shell, a browser it can drive headless and a way to look at images.
 
 ## What's inside
 
 | Path | Contents |
 |---|---|
-| [`SKILL.md`](skills/cinematic-deck/SKILL.md) | The method: score, worlds in code, building, gates, rehearsal |
-| [`references/`](skills/cinematic-deck/references) | Staging and rendering, directing a long take, production budget, production lessons, a scene-by-scene study of The Last Boring Slide and its shot breakdown |
-| [`assets/`](skills/cinematic-deck/assets) | Runnable WebGL studies: optics, ocean and cosmos worlds, a water column, an orbit world, a replication field, camera rail, material cut, aperture pass, engraving |
+| [`SKILL.md`](skills/cinematic-deck/SKILL.md) | The method: score, worlds in code, building, production gates, rehearsal |
+| [`references/`](skills/cinematic-deck/references) | Staging and rendering, directing a long take, production budget, production lessons, a scene-by-scene study of *The Last Boring Slide* and its shot breakdown |
+| [`assets/`](skills/cinematic-deck/assets) | Runnable WebGL studies: optics, ocean and cosmos worlds, water column, orbit world, replication field, camera rail, material cut, aperture pass, engraving |
 | [`scripts/rehearse.py`](skills/cinematic-deck/scripts/rehearse.py) | Captures every stop and seam of a show through a small capture contract |
-| [`scripts/deck-checks/`](skills/cinematic-deck/scripts/deck-checks) | Contact sheets, text gaps, contrast and a frame-by-frame motion check |
+| [`scripts/deck-checks/`](skills/cinematic-deck/scripts/deck-checks) | Contact sheets, text gaps, contrast and the frame-by-frame motion check |
 | [`scripts/score-profile.py`](skills/cinematic-deck/scripts/score-profile.py), [`take.py`](skills/cinematic-deck/scripts/take.py) | Timing profile of a show, long-take study |
 | [`scripts/render-iris.py`](skills/cinematic-deck/scripts/render-iris.py) | Optional Blender render of an iris transition |
 
-The asset studies are meant to be run, not read: include one locally, create a canvas and call its factory, e.g. `makeOcean(canvas)("basin", 13.4, w, h)`.
+## FAQ
 
-## Requirements
+**Is this an AI video generator?** No. No pixels come from an image or video model. The agent writes three.js
+code, and the browser renders it live, so the presenter can click, go back and pause.
 
-- An agent that reads skills: Claude Code, Codex or any agent with skill support.
-- A Chromium-based browser with WebGL 2 to view the show.
-- For the capture and check scripts: Python 3.9+, [Playwright](https://playwright.dev/python/) with Chromium, and Pillow for the contrast check.
-- Blender only for `render-iris.py`.
+**When should I use it instead of ordinary slides?** For a keynote where the picture carries the argument: a
+strategy talk, a product vision, a lecture. For a weekly update, use a slide skill such as
+[html-deck](https://github.com/tonyprots/html-deck-skill).
+
+**How long does it take?** Hours, not minutes. A 10–20 minute show usually takes several feedback rounds. The
+storyboard and the reference scene exist so that those rounds are spent on the story, not on rebuilding.
+
+**Can I use my brand?** Yes. Fonts, colours and logos go into the kit with the reference scene. Logos are taken
+from the official source, never drawn from memory.
+
+**Will it run on the presenter's laptop?** The skill asks for adaptive render quality with legible text at the
+lowest setting, but its checks measure performance headless. Rehearse on the presenting machine before the talk.
+
+**Which agents does it work with?** Anything that can read Markdown, run a shell and look at images. It was built
+and tested with Claude Code.
 
 ## Limitations
 
-- This is a heavy, multi-hour job, not a quick slide export. A 10–20 minute show takes several feedback rounds.
-- The quality bar depends on the model and its WebGL skill. The gates block the known failure modes, but judging a picture still needs a human.
-- The checks assume the deck exposes a small test API (`window.__deck.test`: `list`, `seek`, `trans`, `boxes`, `perf`); see [the checks README](skills/cinematic-deck/scripts/deck-checks/README.md). `rehearse.py` uses its own contract, described in [stagecraft.md](skills/cinematic-deck/references/stagecraft.md#capture-contract).
-- Performance is measured headless. Test on the presenting laptop before the talk.
-- The Last Boring Slide is someone else's published work. The skill contains a written analysis of it, not its code or assets.
+- The quality bar depends on the model and its WebGL skill. The gates block the known failure modes, but judging
+  a picture still needs a human.
+- The checks expect the deck to expose a small test API (`window.__deck.test`: `list`, `seek`, `trans`, `boxes`,
+  `perf`); see [the checks README](skills/cinematic-deck/scripts/deck-checks/README.md). `rehearse.py` uses its own
+  contract, described in [stagecraft.md](skills/cinematic-deck/references/stagecraft.md#capture-contract).
+- *The Last Boring Slide* is someone else's published work. The skill contains a written analysis of it, not its
+  code or assets.
 
-## По-русски
-
-**cinematic-deck** — скилл для Claude Code и Codex, который превращает доклад или деку в интерактивную кинематографичную презентацию на three.js. Миры, свет и пролёты камеры пишутся кодом, результат — один офлайн-HTML. Работа идёт по шагам. Сначала раскадровка в 2D, на ней утверждается список сцен. Потом эталонная сцена в финальном качестве. Потом остальная дека с проверками текста, контраста и мерцания в движении. Правила работы выведены из настоящего проекта: 19 сцен и семь раундов правок. Установка: `npx skills add tonyprots/cinematic-deck-skill --skill cinematic-deck`.
-
-## License
+## Licence
 
 [MIT](LICENSE) © 2026 Anton Protsenko

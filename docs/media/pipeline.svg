@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1008 214" width="1008" height="214" role="img" aria-label="cinematic-deck pipeline: storyboard, reference scene, kit, scenes, checks, show">
+<style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Helvetica,Arial,sans-serif}.n{font-size:14px;font-weight:700;fill:#B4462A}.t{font-size:21px;font-weight:650;fill:#1E1C1A}.s{font-size:14px;fill:#5c5a56}.f{font-size:14px;fill:#5c5a56}</style>
+<rect width="1008" height="214" rx="18" fill="#f5f4f1"/>
+<rect x="24" y="24" width="140" height="128" rx="14" fill="#fff" stroke="#e4e1db"/>
+<text x="42" y="54" class="n">1</text><text x="42" y="84" class="t">Storyboard</text>
+<text x="42" y="112" class="s">2D cards, no 3D</text><text x="42" y="132" class="s">you approve</text>
+<path d="M168 88h12" stroke="#B4462A" stroke-width="2"/><path d="M178 83l6 5-6 5" fill="none" stroke="#B4462A" stroke-width="2"/>
+<rect x="188" y="24" width="140" height="128" rx="14" fill="#fff" stroke="#e4e1db"/>
+<text x="206" y="54" class="n">2</text><text x="206" y="84" class="t">Reference</text>
+<text x="206" y="112" class="s">one scene at</text><text x="206" y="132" class="s">final quality</text>
+<path d="M332 88h12" stroke="#B4462A" stroke-width="2"/><path d="M342 83l6 5-6 5" fill="none" stroke="#B4462A" stroke-width="2"/>
+<rect x="352" y="24" width="140" height="128" rx="14" fill="#fff" stroke="#e4e1db"/>
+<text x="370" y="54" class="n">3</text><text x="370" y="84" class="t">Kit</text>
+<text x="370" y="112" class="s">environment, light,</text><text x="370" y="132" class="s">materials</text>
+<path d="M496 88h12" stroke="#B4462A" stroke-width="2"/><path d="M506 83l6 5-6 5" fill="none" stroke="#B4462A" stroke-width="2"/>
+<rect x="516" y="24" width="140" height="128" rx="14" fill="#fff" stroke="#e4e1db"/>
+<text x="534" y="54" class="n">4</text><text x="534" y="84" class="t">Scenes</text>
+<text x="534" y="112" class="s">built from the kit</text><text x="534" y="132" class="s">beats autoplay</text>
+<path d="M660 88h12" stroke="#B4462A" stroke-width="2"/><path d="M670 83l6 5-6 5" fill="none" stroke="#B4462A" stroke-width="2"/>
+<rect x="680" y="24" width="140" height="128" rx="14" fill="#fff" stroke="#e4e1db"/>
+<text x="698" y="54" class="n">5</text><text x="698" y="84" class="t">Checks</text>
+<text x="698" y="112" class="s">gaps, contrast,</text><text x="698" y="132" class="s">flicker, seams</text>
+<path d="M824 88h12" stroke="#B4462A" stroke-width="2"/><path d="M834 83l6 5-6 5" fill="none" stroke="#B4462A" stroke-width="2"/>
+<rect x="844" y="24" width="140" height="128" rx="14" fill="#fff" stroke="#e4e1db"/>
+<text x="862" y="54" class="n">6</text><text x="862" y="84" class="t">Show</text>
+<text x="862" y="112" class="s">one offline</text><text x="862" y="132" class="s">HTML file</text>
+<text x="24" y="186" class="f">Steps 1 and 2 are real stops: nothing is built past the storyboard, and nothing is shown below the reference scene.</text>
+</svg>
