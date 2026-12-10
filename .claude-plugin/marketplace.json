@@ -1,0 +1,38 @@
+{
+  "name": "tonyprots",
+  "owner": {
+    "name": "Anton Protsenko",
+    "url": "https://tonyprots.ru"
+  },
+  "metadata": {
+    "description": "Anton Protsenko's skills for Claude Code",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "cinematic-deck",
+      "source": "./",
+      "description": "Agent skill for Claude Code and Codex: cinematic three.js presentations with procedural 3D worlds, long camera moves and staged reveals in one offline HTML file.",
+      "version": "1.0.0",
+      "author": {
+        "name": "Anton Protsenko",
+        "url": "https://tonyprots.ru"
+      },
+      "license": "MIT",
+      "keywords": [
+        "presentation",
+        "keynote",
+        "threejs",
+        "webgl",
+        "procedural",
+        "cinematic",
+        "camera-moves",
+        "html-presentation",
+        "agent-skills",
+        "claude-code",
+        "codex"
+      ],
+      "category": "productivity"
+    }
+  ]
+}

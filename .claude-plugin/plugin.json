@@ -1,0 +1,26 @@
+{
+  "name": "cinematic-deck",
+  "version": "1.0.0",
+  "description": "Agent skill for Claude Code and Codex: cinematic three.js presentations with procedural 3D worlds, long camera moves and staged reveals in one offline HTML file.",
+  "author": {
+    "name": "Anton Protsenko",
+    "url": "https://tonyprots.ru"
+  },
+  "homepage": "https://github.com/tonyprots/cinematic-deck-skill",
+  "repository": "https://github.com/tonyprots/cinematic-deck-skill",
+  "license": "MIT",
+  "keywords": [
+    "presentation",
+    "keynote",
+    "threejs",
+    "webgl",
+    "procedural",
+    "cinematic",
+    "camera-moves",
+    "html-presentation",
+    "agent-skills",
+    "claude-code",
+    "codex"
+  ],
+  "skills": "./skills"
+}
