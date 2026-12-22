@@ -9,6 +9,7 @@ from playwright.sync_api import sync_playwright
 DECK = Path(os.environ['DECK']).resolve()  # обязательна
 OUT = Path(os.environ.get('SHOTS', DECK.parent / 'shots')) / 'dyn'; OUT.mkdir(parents=True, exist_ok=True)
 FPS = int(os.environ.get('FPS', 30))
+ANGLE = os.environ.get('ANGLE', 'metal' if sys.platform == 'darwin' else 'swiftshader')  # на видеокарте в разы быстрее
 only = sys.argv[1:]
 JS = r"""
 window.__dyn = { prev: [], urls: [], md: [] };
@@ -65,7 +66,7 @@ def seam(pg, ca, cb, tag):
     if r['md'] > 6:
         flags.append({'kind': 'шов', 'at': tag, 'diff': round(r['md'], 1)}); shot(pg, [ca, cb], 1, 'seam-' + tag)
 with sync_playwright() as p:
-    b = p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
+    b = p.chromium.launch(args=[f'--use-angle={ANGLE}', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'])
     pg = b.new_page(viewport={'width': 1280, 'height': 720})
     pg.goto(DECK.as_uri() + '?headless'); pg.wait_for_function('window.ready || window.bootError', timeout=90000)
     pg.evaluate(JS)

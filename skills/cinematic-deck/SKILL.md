@@ -45,7 +45,7 @@ For an explanatory keynote, consider an essay made of experiments. Each reveals 
 
 ## Build the show
 
-Read the [staging and rendering guide](references/stagecraft.md) when choosing how to draw. For a world, a push-in or a pullback, use [directing a long take](references/long-take.md). Give the important travel its own screen time and an event in the middle. Prototype the most difficult pair of neighbouring scenes and their seam first. Watch them at delivery size before building the rest.
+Read the [staging and rendering guide](references/stagecraft.md) when choosing how to draw. For a world, a push-in or a pullback, use [directing a long take](references/long-take.md). Grow every tree, shrub and lawn from a recipe with [vegetation](references/vegetation.md). Give the important travel its own screen time and an event in the middle. Prototype the most difficult pair of neighbouring scenes and their seam first. Watch them at delivery size before building the rest.
 
 Build the closest frame of each principal world first. A station concourse entered at eye level needs inhabited, individually legible detail at that distance. A universal field of stamped windows quickly exhausts what the camera can reveal. Build detail in the materials, geometry and active light at the largest intended projection. For a separately requested photographic treatment, [camera-projected photography](references/projected-photograph.md) explains how parallax and occlusion work inside a staged set. Compose captions, light and action together.
 
@@ -79,6 +79,10 @@ When the user asks for a quick look ("покажи хоть что-то чере
    - Run captures and motion checks in the background and read only their flag lines.
    - Start parallel sub-sessions only after the storyboard is approved and the reference kit exists; brief each with its scenes, the kit and these gates, not the whole history.
    - Fix a scene a presenter has rejected twice by changing the idea, not by a third round of tuning.
+
+## Raise the picture of a finished show
+
+When the story is approved and the request is about graphics quality ("прокачай графику", "looks like primitives", "make it richer"), read [the graphics pass](references/graphics-pass.md). It keeps text, stops and timing fixed, looks for the cause in light, reflections, figures and noise before touching the engine or adding a library, and proves the result against the old build. [scene-light.js](assets/scene-light.js) carries the tools: bounce light, a mirror floor, a scene's own environment map, uneven metal, texture noise and static merging. Use the same tools for the reference scene of a new show.
 
 ## Rehearse and compare
 

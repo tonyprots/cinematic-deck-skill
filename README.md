@@ -62,8 +62,10 @@ presenter drives with a clicker. Change one line of copy and only that line chan
   caption, a frame-by-frame motion check for flicker and seam jumps, and a search for embedded images and video.
 - 🧪 **Runnable studies, not a blank page.** WebGL worlds for optics, ocean and cosmos, a water column, an orbit,
   a replication field, a camera rail, a material cut and an aperture pass.
-- 🧭 **Rules from real feedback.** Nine production gates distilled from a 21-slide strategy deck rebuilt as 19
-  scenes over seven feedback rounds, about 120 defects in all. Each gate names the defect it prevents.
+- 🧭 **Rules from real feedback.** Nine production gates distilled from a long deck rebuilt as
+  procedural scenes over several feedback rounds. Each gate names the defect it prevents.
+- 💡 **A graphics pass for a finished show.** Finds why a frame looks cheap (no bounce light, borrowed reflections,
+  noise finer than a pixel) and fixes it without touching the text, the timing or the engine.
 
 <img src="docs/media/gallery.jpg" width="880" alt="Six frames from the same production: Earth at night, an office, a person giving an agent a goal, a row of agents with badges, a knowledge graph and a webinar screen above the sea">
 
@@ -135,10 +137,10 @@ Markdown, JavaScript and Python. It needs a shell, a browser it can drive headle
 | Path | Contents |
 |---|---|
 | [`SKILL.md`](skills/cinematic-deck/SKILL.md) | The method: score, worlds in code, building, production gates, rehearsal |
-| [`references/`](skills/cinematic-deck/references) | Staging and rendering, directing a long take, production budget, production lessons, a scene-by-scene study of *The Last Boring Slide* and its shot breakdown |
-| [`assets/`](skills/cinematic-deck/assets) | Runnable WebGL studies: optics, ocean and cosmos worlds, water column, orbit world, replication field, camera rail, material cut, aperture pass, engraving |
+| [`references/`](skills/cinematic-deck/references) | Staging and rendering, directing a long take, production budget, production lessons, the graphics pass, vegetation, a scene-by-scene study of *The Last Boring Slide* and its shot breakdown |
+| [`assets/`](skills/cinematic-deck/assets) | Runnable WebGL studies: optics, ocean and cosmos worlds, water column, orbit world, replication field, camera rail, material cut, aperture pass, engraving, meadow take, and `scene-light.js`: bounce light, mirror floor, scene-made environment map, uneven metal |
 | [`scripts/rehearse.py`](skills/cinematic-deck/scripts/rehearse.py) | Captures every stop and seam of a show through a small capture contract |
-| [`scripts/deck-checks/`](skills/cinematic-deck/scripts/deck-checks) | Contact sheets, text gaps, contrast and the frame-by-frame motion check |
+| [`scripts/deck-checks/`](skills/cinematic-deck/scripts/deck-checks) | Contact sheets, text gaps, contrast, the frame-by-frame motion check and the cost of a frame by object |
 | [`scripts/score-profile.py`](skills/cinematic-deck/scripts/score-profile.py), [`take.py`](skills/cinematic-deck/scripts/take.py) | Timing profile of a show, long-take study |
 | [`scripts/render-iris.py`](skills/cinematic-deck/scripts/render-iris.py) | Optional Blender render of an iris transition |
 
@@ -168,7 +170,7 @@ and tested with Claude Code.
 - The quality bar depends on the model and its WebGL skill. The gates block the known failure modes, but judging
   a picture still needs a human.
 - The checks expect the deck to expose a small test API (`window.__deck.test`: `list`, `seek`, `trans`, `boxes`,
-  `perf`); see [the checks README](skills/cinematic-deck/scripts/deck-checks/README.md). `rehearse.py` uses its own
+  `perf`, `renderer`, `scene`); see [the checks README](skills/cinematic-deck/scripts/deck-checks/README.md). `rehearse.py` uses its own
   contract, described in [stagecraft.md](skills/cinematic-deck/references/stagecraft.md#capture-contract).
 - *The Last Boring Slide* is someone else's published work. The skill contains a written analysis of it, not its
   code or assets.

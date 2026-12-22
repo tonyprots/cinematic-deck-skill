@@ -1,6 +1,6 @@
 # Production lessons
 
-Learned on a real production: a 21-slide corporate strategy deck turned into 19 procedural three.js scenes over seven feedback rounds, with a coordinator and six parallel sub-sessions. About 120 defects traced to the causes below. Each rule names the defect that produced it.
+Learned on a real production: a long business deck turned into procedural three.js scenes over several feedback rounds, with a coordinator and parallel sub-sessions. The defects traced to the causes below. Each rule names the defect that produced it.
 
 ## 1. Gate quality before the first showing
 
@@ -31,10 +31,10 @@ Learned on a real production: a 21-slide corporate strategy deck turned into 19 
 ## 4. A metaphor must read correctly without its caption
 
 - For each new visual idea, ask a critic who has not seen the caption: "What does this picture say?" Compare the answer with the source slide's claim.
-  - *Defect:* poker chips (gambling), coins falling into a basket (read as the wrong revenue source), people inside the logo, a knowledge graph that looked like viruses.
+  - *Defect:* game tokens that read as gambling, falling money that pointed at the wrong cause, a network diagram that looked like a biological specimen.
 - Physical plausibility is part of legibility:
-  - nothing passes through anything (a hammer through a safe door, satellites through a rocket holder);
-  - every object hangs on something visible (a lock on unrelated rods);
+  - nothing passes through anything (a tool through a door, a moving part through its holder);
+  - every object hangs on something visible;
   - characters walk along aisles, not through windows.
 
 ## 5. Every stop must change something
@@ -96,6 +96,7 @@ Learned on a real production: a 21-slide corporate strategy deck turned into 19 
 
 ## Capture and tooling gotchas
 
+- Write every full capture run into a new empty folder. Frames left from an intermediate build look exactly like defects of the final one, and they end up in the before/after sheet.
 - `page.screenshot` does not capture a WebGL canvas reliably. Read `#stage.toDataURL()` after rendering the exact pose.
 - Wait for `window.ready` before capturing anything. Capture text checks at DPR 2.
 - Environment variables and the working directory do not persist between shell calls: use absolute paths and set `DECK=` in the same command. Run captures longer than ~2 min in the background.

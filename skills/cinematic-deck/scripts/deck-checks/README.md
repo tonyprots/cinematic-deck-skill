@@ -7,6 +7,7 @@ DECK=/abs/path/index.html ~/.venvs/playwright/bin/python -I shoot.py id:0:0.15 i
 DECK=/abs/path/index.html ONLY=id,id ~/.venvs/playwright/bin/python -I gaps.py       # text blocks closer than 8 px or overlapping
 DECK=/abs/path/index.html ONLY=id,id ~/.venvs/playwright/bin/python -I contrast.py   # WCAG ratio under each text block
 DECK=/abs/path/index.html FPS=15 ~/.venvs/playwright/bin/python -I dyn.py id id      # flicker, spikes, seams in motion
+DECK=/abs/path/index.html ~/.venvs/playwright/bin/python -I cost.py id:0 id:2 --objects    # ms, draw calls and the objects that cost most
 ```
 
 Payload search before a merge or showing (every hit must be a font or a runtime texture):
@@ -14,6 +15,8 @@ Payload search before a merge or showing (every hit must be a font or a runtime 
 ```sh
 grep -oE 'data:(image/(png|jpeg|webp|gif|avif)|video/[a-z0-9]+)' /abs/path/index.html | sort | uniq -c
 ```
+
+`dyn.py` renders on the GPU on macOS and in software elsewhere; set `ANGLE` to change the backend. Judge its flags against a run on the previous build: only new or larger ones belong to your change.
 
 Output goes to `$SHOTS` (default `shots/` next to the build). Runs longer than ~2 min go in the background.
 
@@ -28,5 +31,6 @@ The page loads with `?headless`, sets `window.ready = true` (or `window.bootErro
 | `trans(id, p)` | Renders the transition into `id` at progress `p` ∈ [0, 1]. |
 | `boxes()` | Screen boxes of visible text blocks `{x, y, w, h, text}` for gaps and contrast. |
 | `perf(id, frames)` | Mean ms per frame. |
+| `renderer`, `scene(id)` | The `WebGLRenderer` and the built `THREE.Scene`, for `cost.py`. Without `scene`, pass `SCENE='<JS expression of id>'`. |
 
 Capture pixels with `stage.toDataURL()`, not `page.screenshot`.
