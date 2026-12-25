@@ -14,10 +14,10 @@ checked for text, contrast, flicker and seams before you see it.
 [![Release](https://img.shields.io/github/v/release/tonyprots/cinematic-deck-skill?label=release&color=B4462A)](https://github.com/tonyprots/cinematic-deck-skill/releases/latest)
 [![MIT](https://img.shields.io/badge/licence-MIT-1E1C1A)](LICENSE)
 
-<img src="docs/media/hero.gif" width="880" alt="cinematic-deck demo: a night-side Earth with city lights and captions, then one camera move dives through clouds and a night city into an open-plan office with people at their desks">
+<img src="docs/media/hero.gif" width="880" alt="cinematic-deck demo, a tour of the Solar System: the Sun, an astronaut at a space station, a rover and a helicopter on Mars, the rings of Saturn, a probe passing Neptune, and an old man at his desk with a brass orrery">
 
-<sub>One continuous move from a real production made with this skill: planet, city, office, no cuts. On-screen text is replaced with neutral copy.
-Full quality: <a href="docs/media/demo.mp4">MP4, 14 s</a>.</sub>
+<sub>A tour of the Solar System made with this skill: six worlds, each handing the camera to the next. The GIF is sped up.
+At normal speed: <a href="docs/media/demo.mp4">MP4, 44 s</a>.</sub>
 
 </div>
 
@@ -90,7 +90,7 @@ presenter drives with a clicker. Change one line of copy and only that line chan
 - 💡 **A graphics pass for a finished show.** Finds why a frame looks cheap (no bounce light, borrowed reflections,
   noise finer than a pixel) and fixes it without touching the text, the timing or the engine.
 
-<img src="docs/media/gallery.jpg" width="880" alt="Six frames from the same production: Earth at night, an office, a person giving an agent a goal, a row of agents with badges, a knowledge graph and a webinar screen above the sea">
+<img src="docs/media/gallery.jpg" width="880" alt="Six frames from another production: Earth at night, an office, a person giving an agent a goal, a row of agents with badges, a knowledge graph and a webinar screen above the sea">
 
 <img src="docs/media/people.jpg" width="880" alt="Three procedural characters in a sunlit room: a woman in a yellow sweater, an old man with a grey beard and a man in glasses talk to each other">
 
