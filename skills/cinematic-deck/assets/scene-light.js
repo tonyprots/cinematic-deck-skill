@@ -1,6 +1,6 @@
 // Light, reflection and surface for procedural three.js worlds (WebGL2, MeshStandardMaterial).
 // Everything is computed once when the scene is built: no baked files, no extra dependencies.
-//   mergeStatic  - merges still meshes by material, so a furnished room costs a few draw calls;
+//   mergeStatic  - merges still meshes by material, so a furnished room costs a few draw calls; keeps the grain of each part;
 //   lightVolume  - 3D irradiance: every lamp, shadows under tables, bounce from the floor;
 //   mirrorFloor  - a normal PBR floor that reflects this very scene, blurred, by Fresnel;
 //   envFrom      - an environment map made from the scene's own sky and light cards;
@@ -41,6 +41,19 @@ export function envFrom(renderer, objs, { sigma = 0.015, far = 2000, bg = null, 
   return tex;
 }
 
+// Coordinates of the material inside each part: x along its longest side, then width and thickness, metres from the centre;
+// w = 2 + tone of the part. mergeStatic writes them before joining, otherwise all parts share one axis and the grain runs
+// across table legs. Call it yourself for a moving part: grain(mesh). Used by materials with userData.grain (surfaces.js).
+export function grain(mesh, geometry = mesh.geometry, matrix = mesh.matrixWorld) {
+  const g = geometry; if (!g.boundingBox) g.computeBoundingBox();
+  const lo = g.boundingBox.min.toArray(), hi = g.boundingBox.max.toArray(), e = matrix.elements;
+  const k = [0, 4, 8].map(i => Math.hypot(e[i], e[i + 1], e[i + 2])), s = k.map((v, i) => (hi[i] - lo[i]) * v), ax = [0, 1, 2].sort((i, j) => s[j] - s[i] || i - j);
+  const tone = 2 + Math.abs(Math.sin(e[12] * 12.9 + e[13] * 78.2 + e[14] * 37.7) * 4375.85) % 1 * 0.999;
+  const p = g.attributes.position, a = new Float32Array(p.count * 4);
+  for (let i = 0; i < p.count; i++) { const q = [p.getX(i), p.getY(i), p.getZ(i)]; for (let n = 0; n < 3; n++) a[i * 4 + n] = (q[ax[n]] - (lo[ax[n]] + hi[ax[n]]) / 2) * k[ax[n]]; a[i * 4 + 3] = tone; }
+  g.setAttribute('aGrain', new THREE.BufferAttribute(a, 4)); return mesh;
+}
+
 // skip: nodes that move on their own (their subtrees are left alone); keep(mesh): leave this mesh separate.
 export function mergeStatic(root, { skip = [], keep = () => false } = {}) {
   root.updateMatrixWorld(true);
@@ -49,21 +62,22 @@ export function mergeStatic(root, { skip = [], keep = () => false } = {}) {
     if (out.has(o) || !o.visible) return;
     if (o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && !Array.isArray(o.material) && !o.material.transparent && !o.children.length && !keep(o)
       && !o.geometry.morphAttributes.position && o.onBeforeRender === THREE.Object3D.prototype.onBeforeRender) {
-      const mm = o.material, uv = !!(mm.map || mm.bumpMap || mm.normalMap || mm.roughnessMap || mm.emissiveMap), vc = !!mm.vertexColors;
+      const mm = o.material, uv = !!(mm.map || mm.bumpMap || mm.normalMap || mm.roughnessMap || mm.emissiveMap), vc = !!mm.vertexColors, gr = !!mm.userData.grain;
       const key = [mm.uuid, o.castShadow, o.receiveShadow, uv, o.renderOrder, o.layers.mask].join();
-      if (!B.has(key)) B.set(key, { o, list: [], uv, vc });
+      if (!B.has(key)) B.set(key, { o, list: [], uv, vc, gr });
       B.get(key).list.push(o);
     }
     for (const c of o.children) walk(c);
   };
   walk(root);
   const N3 = new THREE.Matrix3(), M4 = new THREE.Matrix4();
-  for (const { o, list, uv, vc } of B.values()) {
-    if (list.length < 2) continue;
+  for (const { o, list, uv, vc, gr } of B.values()) {
+    if (list.length < 2) { if (gr) { const m = list[0]; m.geometry = m.geometry.clone(); grain(m); } continue; }
     const gs = list.map(m => {
       M4.multiplyMatrices(inv, m.matrixWorld);
       const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
       for (const k of Object.keys(g.attributes)) if (!(k === 'position' || k === 'normal' || (uv && k === 'uv') || (vc && k === 'color'))) g.deleteAttribute(k);
+      if (gr) grain(m, g);
       g.applyMatrix4(M4);
       if (M4.determinant() < 0) { const p = g.attributes; for (const k in p) { const a = p[k], n = a.itemSize; for (let i = 0; i < a.count; i += 3) for (let j = 0; j < n; j++) { const q = a.array[(i + 1) * n + j]; a.array[(i + 1) * n + j] = a.array[(i + 2) * n + j]; a.array[(i + 2) * n + j] = q; } } }
       g.clearGroups(); return g;
@@ -162,6 +176,7 @@ export function mirrorFloor(geo, mat, { w = 960, h = 540, k = 0.6, f0 = 0.06, bl
 
 // dir: brushing axis in object space ('x' | 'y' | 'z' | null); brush: frequency; vary: roughness spread; wave: normal wobble.
 // Brushing fades out where it gets finer than a pixel, so it does not shimmer in the distance.
+// The axis is that of the merged object: for parts turned different ways take make('wood') or make('brushed') from surfaces.js.
 export function surf(m, { dir = null, brush = 60, vary = 0.12, wave = 0.02, scale = 2, tint = 0.06 } = {}) {
   const prev = m.onBeforeCompile, key = m.customProgramCacheKey.call(m), F = n => Number(n).toFixed(4);
   const st = { x: `vec3(vSP.x * ${F(brush * 0.02)}, vSP.yz * ${F(brush)})`, y: `vec3(vSP.x * ${F(brush)}, vSP.y * ${F(brush * 0.02)}, vSP.z * ${F(brush)})`, z: `vec3(vSP.xy * ${F(brush)}, vSP.z * ${F(brush * 0.02)})` }[dir];

@@ -4,7 +4,7 @@ Learned on a real production: a long business deck turned into procedural three.
 
 ## 1. Gate quality before the first showing
 
-- **Storyboard first, in 2D.** One card per stop: on-screen text, visible action, transition, a sketch. It fixes the scene list with the content owner at the cost of minutes, not rebuilds. Do not substitute a "rough 3D animatic": every primitive scene in that production started as one.
+- **Storyboard first, in 2D.** One card per stop: on-screen text, visible action, transition, a sketch. Sheet to copy: [storyboard.html](../assets/storyboard.html). It fixes the scene list with the content owner at the cost of minutes, not rebuilds. Do not substitute a "rough 3D animatic": every primitive scene in that production started as one.
 - **The first 3D scene is the reference scene, at final quality from its first commit**: shader environment, real light, an event during the camera move, detail matched to shot size. Extract its environment, lighting rig and materials into a kit; every later scene starts from that kit.
   - *Defect:* v1 and v2 were shown as "white studio + low-poly primitives"; two full rebuilds followed. Only the planet scene reached the bar, and it became the reference in v3.
 - **Banned on any showing, interim included:** bare primitives (box, sphere, cylinder, capsule) without their own material; a plain white or grey studio background; flat-coloured `MeshBasicMaterial` stand-ins for physical objects.
@@ -21,7 +21,7 @@ Learned on a real production: a long business deck turned into procedural three.
 
 ## 3. Text is a separate, sharp layer
 
-- Render text after grading and post-processing, in screen space at native device resolution: no mipmaps, pixel-snapped, never grained or upscaled. Do not cap the canvas below the device pixel size.
+- Render text after grading and post-processing, in screen space at native device resolution: no mipmaps, pixel-snapped, never grained or upscaled. Keep the canvas at the device pixel size up to 2880 px wide; cap only the 3D picture below that ([playback speed](playback-speed.md)).
   - *Defect:* the canvas was capped at 1920 px on retina, and text inside the scene render target went blurry everywhere.
 - Captions are big words placed next to the thing they name, not small subtitles at the bottom edge.
 - No text over a moving or bright object. Give white text a scrim, or move it. Run a contrast check on every stop, the HUD frame number included.
@@ -93,6 +93,7 @@ Learned on a real production: a long business deck turned into procedural three.
 - Split each feedback round into a file: per-owner sections plus the verbatim dictation at the end. Conflicts are resolved by the verbatim text, and the presenter's direct word beats a coordinator's fix.
 - Handoff notes live inside the project (for example `drafts/`) and are referenced by absolute path. Message sessions by their stable id, not their display name.
 - Before deleting a scene, list which of its frames the presenter asked to keep.
+- A round of improvements over finished scenes goes by [finishing](finishing.md): its forbidden list belongs in every brief, and the coordinator runs `frozen.py` with `OWN=` on each hand-in.
 
 ## Capture and tooling gotchas
 

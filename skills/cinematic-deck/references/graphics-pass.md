@@ -14,9 +14,11 @@ Shoot every stop once, put the frames on sheets, and name the cause for each wea
 
 | What the eye says | Cause | Fix |
 |---|---|---|
-| "Mannequins", "toys" | Figures assembled from cylinders and spheres, with gaps at the joints | One body-and-clothing surface: distance field → surface nets → bone weights, computed at load. Hem, cuffs, hood and folds belong to the field |
+| "Mannequins", "toys" | Figures assembled from cylinders and spheres, with gaps at the joints | One body-and-clothing surface: distance field → surface nets → bone weights, computed at load. Hem, cuffs, hood and folds belong to the field. Ready people and clothes: [figures](figures.md) |
 | "Lamps are on, the room is dead" | Direct light with no bounce | `lightVolume` |
-| "Pasted onto the floor" | No contact shadow and no reflection of this scene | `mirrorFloor`; for small objects, a soft dark blob under each |
+| "Pasted onto the floor" | No contact shadow and no reflection of this scene | `mirrorFloor`, or [a cheaper screen reflection](surfaces.md) in a heavy room; for small objects, a soft dark blob under each |
+| "Shadows are stickers": a tall vase and a sheet of paper have the same soft edge | One blur for every distance | `shadows: 'soft'`, [light and air](light-and-air.md) |
+| "The light is on, but there is no air" in a dark room | Nothing between the lamp and the wall | `air`, the same page |
 | "Plastic metal" | A stock studio environment map and a perfectly even highlight | `envFrom` with the scene's own sky and light cards, then `surf` |
 | "Ripples", "crawls", "lumpy" | Procedural detail finer than a pixel | Fade each octave out by its size on screen; see below |
 | "Grey", "washed out" | Sky, fog or paper too close to white, vignette too strong | Repaint the background first; it moves the frame more than any effect |
@@ -52,6 +54,7 @@ Measure before and after at the projection size with [cost.py](../scripts/deck-c
 
 - Merge still objects by material (`mergeStatic`). A furnished room went from about 1,500 draw calls to under 300. Leave out everything that moves, and check animated children by eye afterwards.
 - Spend what noise, glass and merging save on light and figures. State openly which scenes became heavier.
+- Stutter, pauses and heat are a different task from the price of a frame: see [playback speed](playback-speed.md).
 - Compare the time of the first entry into a scene as well: work done at build time returns as a pause there. Build the next scene during the current stop.
 
 ## Proof

@@ -38,7 +38,7 @@ In the piano cut, the first camera moves towards a note hole until its projected
 
 Store scene ID, beats, duration, hold and spoken line. Compute a pose from a beat and local time. At a click stop, hold a finished composition; autoplay also allows time for reading. Seed stochastic effects and advance simulations with explicit time steps so reverse navigation and deterministic capture agree.
 
-Compose the exit and entrance at matching screen coordinates. A mask, physical fold or camera can sample two surfaces at progress 0…1. A shared geometry or foreground layer can carry a simple object. Two render textures support refraction or folding with the earlier picture still visible on the material. Inspect both endpoints and the quarter, half and three-quarter poses. Let clicks, resonances, wind and silence start at a specific event; unlock audio from a user gesture.
+Compose the exit and entrance at matching screen coordinates. A mask, physical fold or camera can sample two surfaces at progress 0…1. A shared geometry or foreground layer can carry a simple object. Two render textures support refraction or folding with the earlier picture still visible on the material. Inspect both endpoints and the quarter, half and three-quarter poses. A show is silent unless [sound](sound.md) was asked for.
 
 Warm the next heavy scene, retire unused textures and cap the render buffer. Measure first meaningful frame and interactive playback on the target device. Retain legible text and a finished composition at a lower setting.
 

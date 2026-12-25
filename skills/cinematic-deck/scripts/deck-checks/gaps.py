@@ -1,8 +1,8 @@
-"""Зазоры между текстовыми блоками на каждой остановке деки: печатает пары ближе 8 px и наложения."""
+"""Gaps between text blocks at every stop: prints pairs closer than 8 px and overlaps."""
 import json, sys, pathlib
 from playwright.sync_api import sync_playwright
 import os
-DIST = pathlib.Path(os.environ['DECK']).resolve()  # обязательна
+DIST = pathlib.Path(os.environ['DECK']).resolve()
 ONLY = set(os.environ.get('ONLY', '').split(',')) - {''}
 with sync_playwright() as p:
     b = p.chromium.launch(headless=True, args=['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'])
@@ -10,7 +10,7 @@ with sync_playwright() as p:
     logs = []
     pg.on('console', lambda m: logs.append(f'[{m.type}] {m.text}') if m.type in ('error', 'warning') else None)
     pg.on('pageerror', lambda e: logs.append(f'[pageerror] {e}'))
-    pg.goto(DIST.as_uri() + '?headless')
+    pg.goto(DIST.as_uri() + '?headless' + os.environ.get('QS', '').replace('?', '&'))
     pg.wait_for_function('window.ready || window.bootError', timeout=60000)
     lst = pg.evaluate('__deck.test.list()')
     stops = bad = 0
@@ -24,14 +24,14 @@ with sync_playwright() as p:
                     a, c = bx[i], bx[j]
                     gx = max(c['x'] - (a['x'] + a['w']), a['x'] - (c['x'] + c['w']))
                     gy = max(c['y'] - (a['y'] + a['h']), a['y'] - (c['y'] + c['h']))
-                    if gx < 0 and gy < 0: kind = 'НАЛОЖЕНИЕ'
-                    elif gx < 0 and gy < 8: kind = f'по вертикали {gy}px'
-                    elif gy < 0 and gx < 8: kind = f'по горизонтали {gx}px'
+                    if gx < 0 and gy < 0: kind = 'OVERLAP'
+                    elif gx < 0 and gy < 8: kind = f'vertical {gy}px'
+                    elif gy < 0 and gx < 8: kind = f'horizontal {gx}px'
                     else: continue
                     bad += 1
                     print(f"{e['id']}:{beat}  {kind}  «{a['text']}» / «{c['text']}»")
             for t in bx:
                 if t['x'] < 0 or t['y'] < 0 or t['x'] + t['w'] > 1920 or t['y'] + t['h'] > 1080:
-                    bad += 1; print(f"{e['id']}:{beat}  ЗА КРАЕМ  «{t['text']}» {t}")
-    print(f'остановок {stops}, замечаний {bad}')
-    print('\n'.join(logs) or 'консоль чистая')
+                    bad += 1; print(f"{e['id']}:{beat}  OUTSIDE  {t['text']!r} {t}")
+    print(f'stops {stops}, flags {bad}')
+    print('\n'.join(logs) or 'console: clean')

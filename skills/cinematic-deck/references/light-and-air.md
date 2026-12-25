@@ -1,0 +1,76 @@
+# Beams, halo, soft shadows, water, a clip inside the show
+
+Open when a scene is about light, when shadows look equally pasted on, or when the brief wants an explosion, silk, sparks or a sheet of clear water. Everything is wired into the engine and costs nothing until a scene asks for it.
+
+| Need | How | Price, M1, 1920 x 1080 |
+|---|---|---|
+| light seen in the air of a dark room | `look: { air: 1 }` and `light` returned by `build()` | +4 ms a frame |
+| a lamp that glows like on film | `look: { halo: 0.5 }` | +1.5 ms |
+| shadows sharp at the foot, soft far away | `shadows: 'soft'` in `SHOW` | 20 ms a frame against 16 |
+| an effect nobody can compute live | a clip through `picture.js` | as a video: next to nothing |
+| clear shallow water | `clear-water.js` through `picture.js` | 23 ms; about 35 on a canvas 2880 wide |
+
+Beams with soft shadows look best of all and take 24.6 ms, about 40 frames a second: use the pair where light is the subject.
+
+## Beams in dusty air
+
+```js
+export const evening = { id: 'evening', look: { air: 1, halo: 0.5 }, beats: [{ dur: 4 }],
+  build({ renderer }) { const key = sun(scene, '#FFC98A', 7, [-2.1, 1.75, -0.55], [0, 0.1, -0.2], 1.3); /* ... */ return { scene, camera, light: key, update }; } };
+```
+
+- For a dark room with one strong directional or spot light and something that cuts it: a window frame, blinds, a figure. Without an obstacle there are no beams, only haze.
+- `airDensity` 0.25 is air in a room, 0.5 a dusty workshop; above that objects in the shade turn grey. `airFall` thins the dust with height, `airFar` is the depth in metres, `airScatter` how much brighter it is towards the lamp.
+- Every gap around the window lets light in: close the wall, or the haze covers the whole picture. A blind may be a mesh with `colorWrite: false`: only the shadow map sees it.
+- Lower `environmentIntensity` to 0.1-0.2: beams drown in even light. Run `contrast.py`: haze lifts the dark place under a caption.
+- `halo` is seen only around things brighter than 1: a flame, a bulb, a glint. `fringe: 0.006` adds a faint colour fringe at the edges.
+- The dust drifts with the time of the scene. Around a `match` seam the two clocks differ, so keep `air` 0 in such a pair.
+
+## Soft shadows
+
+`shadows: 'soft'` is a choice for the whole show. The size of the lamp is an angle: `light.userData.angle = 0.0093` for the sun, 0.03 for sun through a window, 0.1-0.16 for a large window; 0.05 when nothing is set.
+
+- One directional light with a shadow per scene. Spot and point lights get a hard edge: `castShadow = false` for them, and a show lit by lamps keeps the default.
+- Keep the bounds of the shadow camera tight: softness is limited to 0.12 of its width. After changing them call `softSun(light, angle)` again.
+- Meshes added after `build()` need `castFront(mesh)`, or a bright crescent appears at the foot.
+- Thin twigs far from the surface may show faint streaks: a smaller angle.
+- Written for three r186 and throws on a release whose shader differs. Do not take `installPCSS` from scenewright: its anchors are gone in r186.
+
+## An effect as a clip
+
+24 physical scenes (explosion, sparks, silk, soap bubbles, lava, lightning, a black hole and more) come with the `motion-film` skill. They take 0.5-2 s a frame, so the deck shows a finished take:
+
+```sh
+node ../motion-film/scripts/effect_clip.mjs list                                      # from this skill's folder; needs node playwright and ffmpeg
+node ../motion-film/scripts/effect_clip.mjs 55 --out /abs/show/clips/silk.mp4 --seconds 4
+ffmpeg -i silk.mp4 -c:v libx264 -crf 19 -g 15 -bf 0 -pix_fmt yuv420p -an silk-deck.mp4   # 6 -> 3 MB; sparks are heavier
+```
+
+```js
+import silk from '../../clips/silk-deck.mp4'; import { createClip, pictureScene, PLAIN } from '../../engine/picture.js';
+export const reveal = { id: 'reveal', enter: 'fade', night: true, look: PLAIN, beats: [{ dur: 4 }, { dur: 1, click: true }],
+  build({ title, rise }) { const clip = createClip(silk), head = title('...'); return { ...pictureScene(clip.texture), settle: clip.settle, update(s, dt) { clip.at(s.t, dt); rise(head, s.at(1)); } }; } };
+```
+
+- Return `settle`: thumbnails, `shoot.py` and `film.py` wait for the exact frame through it. Pass `dt`: live, the video plays by itself; on a jump the frame is looked up.
+- The beat lasts as long as the clip. Its last frame stays, so end on a composition that can hold a caption.
+- It is a whole shot with its own light and camera. One or two per show; not an object inside a room.
+- This is baked media: the rule "procedural only" needs the owner's consent, and the file adds its megabytes to the deck.
+
+## Clear water
+
+A finished picture: waves, stones seen through them, moving light on the bottom, a lens star on the sun. For an opening, a pause, a background behind a title. It is not lit by the scene and nothing stands in it: `makeOcean` and `tide-world.js` stay the tool for a boat or a pier.
+
+```js
+build({ title, rise }) {
+  const c = document.createElement('canvas'); c.width = 1920; c.height = 1080; const tex = canvasTexture(c), head = title('...'); let draw = null, now = 0;
+  const paint = () => { if (draw) { draw(now, { y: 1.1 + now * 0.2, pitch: -0.7 }); tex.needsUpdate = true; } }, ready = clearWater(c).then(f => { draw = f; });
+  return { ...pictureScene(tex), settle: async () => { await ready; paint(); }, update(s) { now = Math.min(s.t, 8); paint(); rise(head, s.at(0), 0.3); } };
+}
+```
+
+- Best between pitch -0.95 (stones) and -0.23 (horizon), the eye 1-2.6 m above the water. The far shore is a flat strip: do not hold a shot on it.
+- `clearWater(c, { glare: false })` drops the star over the glints, the dearest step. On a slow machine make the canvas 1440 x 810.
+- The stones are one embedded picture, 0.33 MB, made by the author's own script. Bright glints wander: put a caption on the sky or on a `veil`.
+
+Origins and licences: [UPSTREAM.md](../UPSTREAM.md).

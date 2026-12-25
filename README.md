@@ -60,6 +60,17 @@ presenter drives with a clicker. Change one line of copy and only that line chan
   with no blur, no jitter and no white-on-white.
 - 🔍 **Checks a reviewer would make.** Contact sheets of every stop, text gaps under 8 px, WCAG contrast under each
   caption, a frame-by-frame motion check for flicker and seam jumps, and a search for embedded images and video.
+- 🏗️ **A working show from the first minute.** `new-show.sh` creates a project with an engine, ten transitions, sharp
+  text, overview, presenter window, offline build and three finished example scenes. The agent replaces the scenes
+  and keeps the engine.
+- 🧍 **People who act.** Twelve ready stylised characters, a wardrobe of separate garments, expressions, speech,
+  glances, gestures, a walk without sliding feet and hands that reach what they hold.
+- 🧱 **Materials and machines.** Wood, brick, marble, metal and cloth as recipes, floor reflections, painted hulls,
+  foil, joints and wheels, beams of light, soft shadows, clear water.
+- 🚀 **Smooth on stage.** Warm-up of shaders behind the loading screen, quality that adapts at rest, less heat while
+  you talk, and a check that clicks through the show and reports every pause.
+- 🔇 **Silent by default.** Ask for sound and it comes from what physically happens on the screen, timed by the motion.
+- 📦 **Ready to hand over.** A public copy without your notes, a spare deck of stills and an MP4 export.
 - 🧪 **Runnable studies, not a blank page.** WebGL worlds for optics, ocean and cosmos, a water column, an orbit,
   a replication field, a camera rail, a material cut and an aperture pass.
 - 🧭 **Rules from real feedback.** Nine production gates distilled from a long deck rebuilt as
@@ -68,6 +79,10 @@ presenter drives with a clicker. Change one line of copy and only that line chan
   noise finer than a pixel) and fixes it without touching the text, the timing or the engine.
 
 <img src="docs/media/gallery.jpg" width="880" alt="Six frames from the same production: Earth at night, an office, a person giving an agent a goal, a row of agents with badges, a knowledge graph and a webinar screen above the sea">
+
+<img src="docs/media/people.jpg" width="880" alt="Three procedural characters in a sunlit room: a woman in a yellow sweater, an old man with a grey beard and a man in glasses talk to each other">
+
+<sub>People from <code>figure.js</code> and <code>wardrobe.js</code>: geometry, hair and cloth are code, no downloaded models.</sub>
 
 ## How it works
 
@@ -102,7 +117,8 @@ The reasoning behind each gate is in [production-lessons.md](skills/cinematic-de
 ## Install
 
 Requirements: a Chromium-based browser with WebGL 2. For the capture and check scripts: **Python 3.9+**,
-[Playwright](https://playwright.dev/python/) with Chromium, and Pillow. Blender only for the optional iris render.
+[Playwright](https://playwright.dev/python/) with Chromium, and Pillow. **Node.js 18+** for the starter project (it installs three.js and esbuild), ffmpeg for MP4 and sound.
+Blender only for the optional iris render.
 
 ### Any agent, with the skills CLI
 
@@ -137,11 +153,15 @@ Markdown, JavaScript and Python. It needs a shell, a browser it can drive headle
 | Path | Contents |
 |---|---|
 | [`SKILL.md`](skills/cinematic-deck/SKILL.md) | The method: score, worlds in code, building, production gates, rehearsal |
-| [`references/`](skills/cinematic-deck/references) | Staging and rendering, directing a long take, production budget, production lessons, the graphics pass, vegetation, a scene-by-scene study of *The Last Boring Slide* and its shot breakdown |
+| [`references/`](skills/cinematic-deck/references) | Staging and rendering, directing a long take, production budget, production lessons, the engine, people, materials, machines, light and air, playback speed, sound, finishing, the graphics pass, vegetation, a scene-by-scene study of *The Last Boring Slide* and its shot breakdown |
 | [`assets/`](skills/cinematic-deck/assets) | Runnable WebGL studies: optics, ocean and cosmos worlds, water column, orbit world, replication field, camera rail, material cut, aperture pass, engraving, meadow take, and `scene-light.js`: bounce light, mirror floor, scene-made environment map, uneven metal |
+| [`assets/starter/`](skills/cinematic-deck/assets/starter), [`scripts/new-show.sh`](skills/cinematic-deck/scripts/new-show.sh) | A ready project: engine, build, notes, public copy, three example scenes |
+| [`figure.js`](skills/cinematic-deck/assets/figure.js), [`wardrobe.js`](skills/cinematic-deck/assets/wardrobe.js) | Procedural people and their clothes |
+| [`surfaces.js`](skills/cinematic-deck/assets/surfaces.js), [`hardware.js`](skills/cinematic-deck/assets/hardware.js), [`air.js`](skills/cinematic-deck/assets/air.js) | Materials, machine parts, light in the air |
 | [`scripts/rehearse.py`](skills/cinematic-deck/scripts/rehearse.py) | Captures every stop and seam of a show through a small capture contract |
-| [`scripts/deck-checks/`](skills/cinematic-deck/scripts/deck-checks) | Contact sheets, text gaps, contrast, the frame-by-frame motion check and the cost of a frame by object |
+| [`scripts/deck-checks/`](skills/cinematic-deck/scripts/deck-checks) | Contact sheets, text gaps, contrast, motion and seam checks, live smoothness, the cost of a frame by object, the public copy and the spare deck |
 | [`scripts/score-profile.py`](skills/cinematic-deck/scripts/score-profile.py), [`take.py`](skills/cinematic-deck/scripts/take.py) | Timing profile of a show, long-take study |
+| [`scripts/film.py`](skills/cinematic-deck/scripts/film.py) | The show as an MP4 |
 | [`scripts/render-iris.py`](skills/cinematic-deck/scripts/render-iris.py) | Optional Blender render of an iris transition |
 
 ## FAQ
@@ -172,9 +192,12 @@ and tested with Claude Code.
 - The checks expect the deck to expose a small test API (`window.__deck.test`: `list`, `seek`, `trans`, `boxes`,
   `perf`, `renderer`, `scene`); see [the checks README](skills/cinematic-deck/scripts/deck-checks/README.md). `rehearse.py` uses its own
   contract, described in [stagecraft.md](skills/cinematic-deck/references/stagecraft.md#capture-contract).
+- People are stylised, not photoreal. A sharply bent elbow shows the seam of a sleeve, and four or five detailed
+  figures in one shot is a practical limit on a laptop.
 - *The Last Boring Slide* is someone else's published work. The skill contains a written analysis of it, not its
   code or assets.
 
 ## Licence
 
-[MIT](LICENSE) © 2026 Anton Protsenko
+[MIT](LICENSE) © 2026 Anton Protsenko. Third-party MIT code is listed in
+[UPSTREAM.md](skills/cinematic-deck/UPSTREAM.md) with its licences.

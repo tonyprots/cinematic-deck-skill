@@ -1,24 +1,24 @@
-"""Покадровая съёмка деки без окна: headless Chromium на GPU (Metal), кадр берётся прямо с canvas.
+"""Pictures of the deck without a window, straight from the canvas.
 
-~/.venvs/playwright/bin/python -I tools/shoot.py cover:0:0.5 cover:0:3 trans:about:0.5 --sheet cover
-  id:beat:tb   — сцена id, бит beat, прошло tb секунд от начала бита (по умолчанию 30 = бит отыгран)
-  trans:id:p   — переход в сцену id на прогрессе p
-  all          — последний бит каждой сцены
-  --sheet NAME — дополнительно собрать лист shots/NAME-sheet.jpg
-  --perf ID    — замерить мс на кадр
+DECK=/abs/index.html [SHOTS=/abs/folder] python -I shoot.py cover:0:0.5 cover:0:3 trans:about:0.5 --sheet cover
+  id:beat:tb     scene, beat, seconds since the beat began (30 by default: the beat is over)
+  trans:id:p     the transition into the scene at progress p, 0..1
+  all            the last beat of every scene
+  --sheet NAME   also a contact sheet, NAME-sheet.jpg
+  --perf ID      ms per frame of a scene
 """
 import base64, io, json, os, sys, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-DIST = Path(os.environ['DECK']).resolve()  # обязательна: абсолютный путь к сборке
+DIST = Path(os.environ['DECK']).resolve()
 SHOTS = Path(os.environ.get('SHOTS', DIST.parent / 'shots'))
 SHOTS.mkdir(parents=True, exist_ok=True)
 
 args = sys.argv[1:]
 sheet = None
 pre = []
-QS = ''
+QS = '&' + os.environ['QS'].lstrip('?&') if os.environ.get('QS') else ''  # same as --q
 DPR = 1
 perf = []
 specs = []
@@ -46,7 +46,7 @@ with sync_playwright() as p:
     err = pg.evaluate('window.bootError || null')
     if err:
         print('BOOT ERROR', err); print('\n'.join(logs)); sys.exit(1)
-    print(f'загрузка {time.time() - t:.1f} с')
+    print(f'ready in {time.time() - t:.1f} s')
     for js0 in pre: pg.evaluate(js0)
     if specs == ['all']:
         lst = pg.evaluate('__deck.test.list()')
@@ -56,25 +56,25 @@ with sync_playwright() as p:
         parts = s.split(':')
         if parts[0] == 'trans':
             sid, pr = parts[1], float(parts[2])
-            js = f"(() => {{ const r = __deck.test.trans({json.dumps(sid)}, {pr}); return [r, document.getElementById('stage').toDataURL('image/jpeg', .9)]; }})()"
+            js = f"(async () => {{ const r = __deck.test.trans({json.dumps(sid)}, {pr}); await __deck.test.settle?.(); return [r, document.getElementById('stage').toDataURL('image/jpeg', .9)]; }})()"
             name = f'trans-{sid}-{pr:.2f}'
         else:
             sid = parts[0]
             beat = int(parts[1]) if len(parts) > 1 else 0
             tb = float(parts[2]) if len(parts) > 2 else 30
-            js = f"(() => {{ const r = __deck.test.seek({json.dumps(sid)}, {beat}, {tb}); return [r, document.getElementById('stage').toDataURL('image/jpeg', .9)]; }})()"
+            js = f"(async () => {{ const r = __deck.test.seek({json.dumps(sid)}, {beat}, {tb}); await __deck.test.settle?.(); return [r, document.getElementById('stage').toDataURL('image/jpeg', .9)]; }})()"
             name = f'{sid}-{beat}-{tb:g}'
         t1 = time.time()
         r, url = pg.evaluate(js)
         f = SHOTS / f'{name}.jpg'
         f.write_bytes(base64.b64decode(url.split(',', 1)[1]))
         files.append(f)
-        print(f'{f.name}  {time.time() - t1:.2f} с  {r}')
+        print(f'{f.name}  {time.time() - t1:.2f} s  {r}')
     for sid in perf:
         ms = pg.evaluate(f'__deck.test.perf({json.dumps(sid)}, 40)')
-        print(f'perf {sid}: {ms:.1f} мс/кадр')
+        print(f'perf {sid}: {ms:.1f} ms a frame')
     if logs:
-        print('--- консоль ---'); print('\n'.join(logs[:40]))
+        print('--- console ---'); print('\n'.join(logs[:40]))
     b.close()
 
 if sheet and files:
@@ -90,4 +90,4 @@ if sheet and files:
         S.paste(im, (x, y)); d.text((x, y + th + 4), f.stem, fill=(60, 60, 70))
     out = SHOTS / f'{sheet}-sheet.jpg'
     S.save(out, quality=88)
-    print('лист', out)
+    print('sheet', out)

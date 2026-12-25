@@ -22,6 +22,7 @@
   float sat(float x) { return clamp(x,0.,1.); }
   float beat(float a,float b) { return smoothstep(a,b,seconds); }
   float sq(float x) { return x*x; }
+  // "Hash without Sine" (c) 2014 David Hoskins, MIT licence, https://www.shadertoy.com/view/4djSRW
   float hash(vec2 p) {
     vec3 a = fract(vec3(p.xyx) * vec3(.1031,.11369,.13787));
     a += dot(a,a.yzx + 19.19);
@@ -1484,6 +1485,7 @@ window.makeOcean = function makeOcean(canvas) {
   uniform sampler2D randomMap;
   const float PI=3.14159265;
   float sat(float x){return clamp(x,0.,1.);}
+  // "Hash without Sine" (c) 2014 David Hoskins, MIT licence, https://www.shadertoy.com/view/4djSRW
   float hash(vec2 p){
     vec3 q=fract(p.xyx*vec3(.1031,.1030,.0973));
     q+=dot(q,q.yzx+33.33);

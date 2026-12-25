@@ -10,7 +10,7 @@ Use [ProcThreeTree](https://github.com/SamG-Coder/ProcThreeTree) (`threejs-tree-
 npm install three@0.187.0 github:SamG-Coder/ProcThreeTree#v2.21.0
 ```
 
-Pin the tag: a new version grows different trees from old seeds. The module imports `three` itself, so set `resolve.dedupe: ['three']` in Vite. The whole species catalog is bundled: expect about 2.4 MB of JS (807 KB gzip) before any scene code. For an offline single file, inline it with `assetsInlineLimit`.
+Install it while there is a network: a show made with `MODULES=` offline does not have it. Pin the tag: a new version grows different trees from old seeds. The module imports `three` itself, so set `resolve.dedupe: ['three']` in Vite. The whole species catalog is bundled: expect about 2.4 MB of JS (807 KB gzip) before any scene code. For an offline single file, inline it with `assetsInlineLimit`.
 
 ## Write the recipe into the score
 

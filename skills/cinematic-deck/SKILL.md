@@ -9,6 +9,8 @@ Give the audience a change they can witness and a conclusion they can reach for 
 
 Before writing any code, read the **production gates** near the end of this file; they decide the order of work (storyboard → reference scene → the rest).
 
+A 3D show starts from a ready project, not from an empty file: after the storyboard is approved run `scripts/new-show.sh <folder>` and open [the engine guide](references/engine.md). It brings the engine, the finish of the picture, ten transitions, the text layer, overview and presenter window, offline build with fonts, public copy and three finished example scenes that set the level. Replace the examples, keep the engine.
+
 ## Reconstruct a world in code
 
 When a reference earns its images through procedural rendering, use that same production constraint unless the user explicitly wants another medium. Author the visible subjects, surfaces, lighting, atmosphere and motion in executable code. Keep image-generation, photographic projections, third-party models, prepainted background plates and baked video out of this mode. Fonts are type. Runtime-generated textures and caches are legitimate when their source function ships with the show. The photographic and baked-media recipes elsewhere in this package apply only to other briefs.
@@ -49,7 +51,7 @@ Read the [staging and rendering guide](references/stagecraft.md) when choosing h
 
 Build the closest frame of each principal world first. A station concourse entered at eye level needs inhabited, individually legible detail at that distance. A universal field of stamped windows quickly exhausts what the camera can reveal. Build detail in the materials, geometry and active light at the largest intended projection. For a separately requested photographic treatment, [camera-projected photography](references/projected-photograph.md) explains how parallax and occlusion work inside a staged set. Compose captions, light and action together.
 
-Set the settled poses before animating. Make back-navigation reproduce a pose exactly. For an object match, stage the shared edge, position, light or direction on both sides and keep the object recognisable through the seam. Make a clean cut where the story needs an interruption. Tie a sound to its physical cause and preserve the meaning during silent playback.
+Set the settled poses before animating. Make back-navigation reproduce a pose exactly. For an object match, stage the shared edge, position, light or direction on both sides and keep the object recognisable through the seam. Make a clean cut where the story needs an interruption. The show is silent unless sound was asked for (see below).
 
 Review thumbnails with the words blurred. If consecutive arguments repeatedly look like an illustration beside a text column, stage one **from inside the event**. Let an instrument, a surface, a moving object or an inhabited landscape take over the screen. Reveal the caption when the audience has seen what it names. Design the spatial transformation across a seam before selecting its effect. The [material renderer](assets/material-cut.js) can carry the previous frame physically into a new prop.
 
@@ -84,9 +86,25 @@ When the user asks for a quick look ("покажи хоть что-то чере
 
 When the story is approved and the request is about graphics quality ("прокачай графику", "looks like primitives", "make it richer"), read [the graphics pass](references/graphics-pass.md). It keeps text, stops and timing fixed, looks for the cause in light, reflections, figures and noise before touching the engine or adding a library, and proves the result against the old build. [scene-light.js](assets/scene-light.js) carries the tools: bounce light, a mirror floor, a scene's own environment map, uneven metal, texture noise and static merging. Use the same tools for the reference scene of a new show.
 
+For recognisable wood, brick, metal, stone or cloth, for grain that survives merging and for reflections in a floor, use [surfaces.js](assets/surfaces.js) and [floor-reflection.js](assets/floor-reflection.js); open [surfaces](references/surfaces.md) before choosing a material or writing one.
+
+For vehicles, spacecraft, instruments and other machines use [hardware.js](assets/hardware.js) (painted hulls, foil, joints, cable looms, wheels); open [machines](references/hardware.md) first.
+
+For beams of light in a dark room, the glow of a lamp, shadows that soften with distance, clear water, or a finished effect (explosion, silk, sparks) as a clip inside the show, open [light and air](references/light-and-air.md).
+
+For people, use [figure.js](assets/figure.js) with the clothes in [wardrobe.js](assets/wardrobe.js); open [figures](references/figures.md) before casting a scene, making people talk, look at each other or walk, dressing somebody, letting a hand hold something or adding a garment.
+
+**A show is silent by default**: no recordings, no player, no mute key in the build. Add sound only when the user asks for it or tells you to go all out («на максимум», "everything you've got"); a cinematic or ambitious brief alone is not such a request. Then use [scene-sound.js](assets/scene-sound.js) and open [sound](references/sound.md) before choosing the first recording. Only what physically happens on the screen sounds, on the second taken from its motion.
+
+## Keep it smooth
+
+The starter project has [smooth-show.js](assets/smooth-show.js) wired in: buffer size, warm-up, transitions, drawing rate. In an engine of your own wire it together with the reference scene. Open [playback speed](references/playback-speed.md) when wiring it, or on "it lags", "it stutters on the projector", "the laptop gets hot"; it starts with a table of causes. Before a showing run `live.py` from the [deck checks](scripts/deck-checks/README.md) with `COLD=1` at pixel ratio 2, alone on the machine: no shader is built on stage and no tick exceeds 50 ms.
+
 ## Rehearse and compare
 
-Capture every beat and sample every important cut. Inspect each at projection size and then on a contact sheet. Redraw generic illustrations around the actual claim. Merge identical stops or give them a visible change. Rehearse the normal entry, rapid navigation, back, final stop, gesture-unlocked audio and reduced-motion path. Measure gaps between adjacent text/control blocks on every stop, fixing accidental gaps below 8 px. Check a small screen, the favicon and browser errors. The [rehearsal tool](scripts/rehearse.py) uses the capture contract in the staging guide.
+Capture every beat and sample every important cut. Inspect each at projection size and then on a contact sheet. Redraw generic illustrations around the actual claim. Merge identical stops or give them a visible change. Rehearse the normal entry, rapid navigation, back, final stop, reduced-motion path and, if the show has sound, its unlocking by a gesture. Measure gaps between adjacent text/control blocks on every stop, fixing accidental gaps below 8 px. Check a small screen, the favicon and browser errors. The [rehearsal tool](scripts/rehearse.py) uses the capture contract in the staging guide.
+
+When every scene is built, or on "look at it critically", "send the file to the organisers", "we need a backup", open [finishing](references/finishing.md): one critical round by fresh eyes with a hard list of what must not change, a public copy without the presenter's notes, a spare deck taken from the show. Keep the notes in one file of their own from the first build. The working file never leaves the project; only `public.html` with a clean `public.py` does.
 
 Watch the longest shots at authored speed. Mark the second at which the viewer first understands the current event and the second at which the next discovery becomes visible. Give productive waiting a purpose. Trim a stretch that has already communicated everything on screen. Plot recognizable reference objects across a scale change, then inspect the actual handoff with captions covered. The [production guide](references/production-budget.md) provides a timing comparison and a geometric rehearsal. Rehearse the visible outcome of any audience choice.
 
