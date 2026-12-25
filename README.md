@@ -14,9 +14,9 @@ checked for text, contrast, flicker and seams before you see it.
 [![Release](https://img.shields.io/github/v/release/tonyprots/cinematic-deck-skill?label=release&color=B4462A)](https://github.com/tonyprots/cinematic-deck-skill/releases/latest)
 [![MIT](https://img.shields.io/badge/licence-MIT-1E1C1A)](LICENSE)
 
-<img src="docs/media/hero.gif" width="880" alt="cinematic-deck demo, a tour of the Solar System: the Sun, an astronaut at a space station, a rover and a helicopter on Mars, the rings of Saturn, a probe passing Neptune, and an old man at his desk with a brass orrery">
+<img src="docs/media/hero.webp" width="880" alt="cinematic-deck demo, a tour of the Solar System: the Sun, an astronaut at a space station, a rover and a helicopter on Mars, the rings of Saturn, a probe passing Neptune, and an old man at his desk with a brass orrery">
 
-<sub>A tour of the Solar System made with this skill: six worlds, each handing the camera to the next. The GIF is sped up.
+<sub>A tour of the Solar System made with this skill: six worlds, each handing the camera to the next. The clip above is sped up.
 At normal speed: <a href="docs/media/demo.mp4">MP4, 44 s</a>.</sub>
 
 </div>
