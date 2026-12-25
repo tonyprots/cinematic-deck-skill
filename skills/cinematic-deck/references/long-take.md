@@ -70,7 +70,7 @@ Make a door lead to the next room, a beam pass across the lens, or a reflection 
 
 Review the final third separately. Give an audience choice a consequence in a place that viewers already know. A still, intimate aftermath can follow a dense take. For a silent test, pause immediately before, at and after every encounter. A viewer should be able to recover the verbs.
 
-The [take tool](../scripts/take.py) captures nine equally spaced poses as a contact sheet or renders a silent MP4 at the authored duration. It needs Python, Pillow, Playwright with Chromium and, for video, ffmpeg. Select the scene ID from `deckReview.scenes`; this command takes a **one-based** beat number. The deterministic reel checks choreography. Measure live playback separately.
+The [take tool](../scripts/take.py) captures nine equally spaced poses as a contact sheet or renders a silent MP4 at the authored duration. It needs Python, Pillow, Playwright with Chromium and, for video, ffmpeg. Select the scene ID from `__deck.test.list()` or a custom `deckReview.scenes`; this command takes a **one-based** beat number. The deterministic reel checks choreography. Measure live playback separately.
 
 ```sh
 python scripts/take.py show.html crossing 2 crossing-study.jpg

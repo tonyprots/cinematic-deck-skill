@@ -2,7 +2,8 @@
 
 BEFORE=/abs/old.html DECK=/abs/new.html [OWN=id,id] ./slot.sh python -I frozen.py [/abs/sheet.jpg]
 Flags: changed scenes, order, beats, clicks, words or notes; a picture changed outside OWN; new shadow lights; new embedded images; console, network.
-Tells, without a flag: which beats look different, changed timing, triangles. The sheet holds the changed beats, before on the left."""
+Tells, without a flag: which beats look different, changed timing, triangles. STRICT=1 also flags timing changes.
+The sheet holds the changed beats, before on the left."""
 import io, os, re, sys
 from pathlib import Path
 from PIL import Image, ImageChops
@@ -12,6 +13,7 @@ import _deck as D
 
 OLD, NEW = Path(os.environ['BEFORE']).resolve(), D.DECK
 OWN = set(filter(None, os.environ.get('OWN', '').split(','))); bad = 0
+STRICT = os.environ.get('STRICT') == '1'
 WEIGH = """() => Object.fromEntries(__deck.test.list().map(e => { let tri = 0, sh = 0, li = 0; if (!__deck.test.scene) return [e.id, null];
   __deck.test.scene(e.id).traverse(o => { if (o.isLight) { li++; if (o.castShadow) sh++; } const g = o.geometry; if (o.isMesh && g) tri += (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); });
   return [e.id, { tri: Math.round(tri), sh, li }]; }))"""
@@ -31,9 +33,15 @@ with sync_playwright() as p:
     b = D.launch(p)
     for f in (OLD, NEW):
         pg, log = D.open_deck(b, test=True, dpr=1, path=f); w = D.words(pg)
+        if not any(e['beats'] for e in w):
+            print(f'nothing was checked: {f.name} has no beats')
+            sys.exit(2)
         V.append({'w': w, 'log': log, 'kg': pg.evaluate(WEIGH), 'pic': {(e['id'], i): Image.open(io.BytesIO(D.still(pg, e['id'], i, 1920))).convert('RGB') for e in w for i in range(e['beats'])}}); pg.close()
     b.close()
 A, B = V; ids = [[e['id'] for e in v['w']] for v in V]
+if OWN - set(ids[1]):
+    print('unknown scenes in OWN:', ', '.join(sorted(OWN - set(ids[1]))))
+    sys.exit(2)
 if ids[0] != ids[1]: flag(f'scenes or their order: {ids[0]} -> {ids[1]}')
 old = {e['id']: e for e in A['w']}
 for e in B['w']:
@@ -42,11 +50,17 @@ for e in B['w']:
     for k, name in (('title', 'title'), ('beats', 'number of beats'), ('enter', 'transition'), ('click', 'clicks'), ('next', 'clicks'), ('notes', 'presenter notes')):
         if o[k] != e[k]: flag(f"{e['id']}: {name} changed" + (f': {o[k]} -> {e[k]}' if k != 'notes' else ''))
     for i, (x, y) in enumerate(zip(o['says'], e['says'])):
+        if x != y and set(x) == set(y):
+            flag(f"{e['id']}:{i} order or number of repeated labels changed")
         for t in x:
             if t not in y: flag(f"{e['id']}:{i} words gone or changed: \"{t}\"")
         for t in y:
             if t not in x: flag(f"{e['id']}:{i} new words: \"{t}\"")
-    if o['durs'] != e['durs']: print(f"    {e['id']}: timing {o['durs']} -> {e['durs']}")
+    for key in ('durs', 'starts', 'tdur', 'holds'):
+        if o.get(key) != e.get(key):
+            message = f"{e['id']}: timing {key} {o.get(key)} -> {e.get(key)}"
+            if STRICT: flag(message)
+            else: print('   ', message)
     g, h = A['kg'][e['id']], B['kg'][e['id']]
     if g and h:
         if h['sh'] > g['sh']: flag(f"{e['id']}: shadow lights {g['sh']} -> {h['sh']}")

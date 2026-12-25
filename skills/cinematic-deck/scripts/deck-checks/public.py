@@ -1,51 +1,91 @@
-"""Is the copy for outsiders the same show without the presenter's words?
+"""DECK=/abs/index.html PUBLIC=/abs/public.html [PRIVATE='word,name'] ./slot.sh python -I public.py
 
-DECK=/abs/working.html PUBLIC=/abs/public.html [PRIVATE='word,name'] ./slot.sh python -I public.py
-The notes come from the running working copy, so it does not matter how they were removed. Every run of five words is looked for in the whole public file.
-Also flags: scenes or words that differ, notes the public copy still returns, PRIVATE words, paths, addresses, comments and source maps."""
+Compare the two running shows and scan the public file. A show without speaker notes exports {} in both builds.
+"""
 import html, os, re, sys
 from pathlib import Path
-from playwright.sync_api import sync_playwright
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _deck as D
 
-PUB = Path(os.environ['PUBLIC']).resolve(); bad = 0
+
+def read_copy(browser, path, expected):
+    pg, log = D.open_deck(browser, test=True, dpr=1, path=path)
+    audience, notes = pg.evaluate("[document.documentElement.dataset.audience, __deck.test.notes?.()]")
+    if audience and audience != expected:
+        sys.exit(f'expected the {expected} copy, got {audience}')
+    if not isinstance(notes, dict):
+        sys.exit(f'{expected} copy must expose __deck.test.notes() (an empty object if there are no notes)')
+    scenes = D.words(pg)
+    pg.close()
+    if not scenes:
+        sys.exit(f'no scenes in the {expected} copy')
+    return scenes, notes, log
 
 
-def flag(s):
-    global bad; bad += 1; print('  !', s)
+def check(work, pub, raw, private=''):
+    scenes, notes, _ = work
+    other, public_notes, log = pub
+    errors = []
+    # Inspect the complete map. Projecting it onto list() loses deleted scenes and trailing beats.
+    if public_notes:
+        errors.append('the public copy must return {} from test.notes()')
+    shown = lambda rows: [(e['id'], e['title'], e['beats'], e['says']) for e in rows]
+    if shown(scenes) != shown(other):
+        errors.append('scenes, order or captions differ')
+    raw = re.sub(r'data:[\w/+.-]+;base64,[A-Za-z0-9+/=]+', ' ', raw)
+    text = re.sub(r'\\u(?:\{([\da-fA-F]{1,6})\}|([\da-fA-F]{4}))|\\x([\da-fA-F]{2})',
+                  lambda m: chr(min(int(m[1] or m[2] or m[3], 16), 0x10FFFF)), raw)
+    text = html.unescape(re.sub(r'\\[nrt]', ' ', text)).replace('\\', '')
+    flat = ' ' + D.plain(re.sub(r'<br ?/?>', ' ', text)) + ' '
+    seen = ' ' + ' | '.join(D.plain(t) for e in scenes for s in e['says'] + [[e['title'] or '']] for t in s) + ' '
+    count = runs = 0
+    for sid, lines in notes.items():
+        if not isinstance(lines, list) or not all(isinstance(n, str) for n in lines):
+            errors.append(f'{sid}: expected an array of notes')
+            continue
+        for i, n in enumerate(lines):
+            if not n.strip():
+                continue
+            count += 1
+            words = D.plain(re.sub(r'<[^>]+>', ' ', n)).split()
+            size = min(5, len(words))
+            if not size:
+                continue
+            for j in range(len(words) - size + 1):
+                phrase = ' ' + ' '.join(words[j:j + size]) + ' '
+                runs += 1
+                if phrase in flat and phrase not in seen:
+                    errors.append(f'{sid}:{i} note found in the public file')
+                    break
+    for w in filter(None, map(D.plain, private.split(','))):
+        if f' {w} ' in flat:
+            errors.append('private word found')
+    for name, rx in (('path', r'(?:/Users/|/home/|[A-Z]:\\Users\\)[\w.-]+'), ('address', r'[\w.+-]+@[\w-]+\.[a-z]{2,}'),
+                     ('source map', r'sourceMappingURL\S*'), ('HTML comment', r'<!--')):
+        if re.search(rx, raw):
+            errors.append(f'{name} found in the public file')
+    if log['errors'] or log['requests']:
+        errors.append('console or network activity')
+    print(f'notes {count}, runs of words looked for {runs}, scenes compared {len(other)}, flagged {len(errors)}')
+    return errors
 
 
-raw = re.sub(r'data:[\w/+.-]+;base64,[A-Za-z0-9+/=]+', ' ', PUB.read_text('utf8'))
-text = re.sub(r'\\u\{?([0-9A-Fa-f]{4,6})\}?|\\x([0-9A-Fa-f]{2})', lambda m: chr(min(int(m[1] or m[2], 16), 0x10FFFF)), raw)
-text = html.unescape(re.sub(r'\\[nrt]', ' ', text)).replace('\\', '')
-flat = ' ' + D.plain(re.sub(r'<br ?/?>', ' ', text)) + ' '
-with sync_playwright() as p:
-    b = D.launch(p); pg, _ = D.open_deck(b, test=True, dpr=1); work = D.words(pg); pg.close()
-    pg, log = D.open_deck(b, test=True, dpr=1, path=PUB); pub = D.words(pg); b.close()
-if not work or work[0]['notes'] is None: sys.exit('the working copy has no __deck.test.notes(): nothing to look for')
-notes = [(e['id'], i, n) for e in work for i, n in enumerate(e['notes']) if n.strip()]
-if not notes: sys.exit('the working copy has no notes: wrong file in DECK?')
-seen = ' ' + ' | '.join(D.plain(t) for e in work for s in e['says'] + [[e['title'] or '']] for t in s) + ' '
-runs = 0
-for sid, i, n in notes:
-    w = D.plain(re.sub(r'<[^>]+>', ' ', n)).split(); k = min(5, len(w)); hit = []
-    for j in range(len(w) - k + 1):
-        r = ' ' + ' '.join(w[j:j + k]) + ' '; runs += 1
-        if r in flat and r not in seen: hit.append(r.strip())
-    if hit: flag(f'{sid}:{i} note is in the public file: "{hit[0]}..." ({len(hit)} of {len(w) - k + 1} places)')
+def main():
+    from playwright.sync_api import sync_playwright
+    public = Path(os.environ['PUBLIC']).resolve()
+    if public.samefile(D.DECK):
+        sys.exit('DECK and PUBLIC must be separate files')
+    with sync_playwright() as p:
+        browser = D.launch(p)
+        work = read_copy(browser, D.DECK, 'presenter')
+        pub = read_copy(browser, public, 'public')
+        browser.close()
+    errors = check(work, pub, public.read_text('utf8'), os.environ.get('PRIVATE', ''))
+    for error in errors:
+        print('  !', error)
+    D.tail(pub[2])
+    return int(bool(errors))
 
 
-def shown(L): return [(e['id'], e['title'], e['beats'], e['says']) for e in L]
-
-
-if len(work) != len(pub): flag(f'scenes {len(work)} -> {len(pub)}')
-for x, y in zip(shown(work), shown(pub)):
-    if x != y: flag(f'{x[0]}: the public copy shows something else')
-if any(n for e in pub for n in e['notes'] or []): flag('the public copy still returns notes')
-for w in filter(None, (D.plain(x) for x in os.environ.get('PRIVATE', '').split(','))):
-    if f' {w} ' in flat: flag(f'private word "{w}"')
-for name, rx in (('path', r'(?:/Users/|/home/|[A-Z]:\\Users\\)[\w.-]+'), ('address', r'[\w.+-]+@[\w-]+\.[a-z]{2,}'), ('source map', r'sourceMappingURL\S*'), ('HTML comment', r'<!--.{0,60}')):
-    for m in sorted({m[:80] for m in re.findall(rx, raw)})[:5]: flag(f'{name}: {m}')
-if log['errors'] or log['requests']: bad += 1
-print(f'notes {len(notes)}, runs of words looked for {runs}, scenes compared {len(pub)}, flagged {bad}'); D.tail(log); sys.exit(1 if bad else 0)
+if __name__ == '__main__':
+    sys.exit(main())

@@ -1,18 +1,19 @@
 # The show engine and the starter project
 
-Start every WebGL show from it. Never write a new engine: this one already carries what a finished deck of fifty scenes needed.
+Use the starter for a new WebGL show after the storyboard. Preserve a working engine when editing an existing show. Run the first command from the skill folder. Node 18+ and npm are required. For the release checks set PY to a Python executable with Playwright, Chromium and Pillow.
 
 ```sh
 scripts/new-show.sh /abs/path/show            # copies the starter and the engine, installs three and esbuild, builds dist/index.html
-MODULES=/abs/node_modules scripts/new-show.sh …   # without the network, from modules already installed
-node build.mjs; ./release.sh                  # one offline file; the working copy, the public copy and the spare deck, checked
+# Offline alternative to the line above: MODULES=/abs/node_modules scripts/new-show.sh /abs/path/show
+cd /abs/path/show
+./release.sh                                  # working and audience files plus one spare for each
 ```
 
 | File | What to do with it |
 |---|---|
 | `src/show.js` | the order of scenes, colours of the cut walls, fonts, the common look |
 | `src/kit.js` | the set of this show: materials, light, lamps, small parts. Change it first, from the approved storyboard; every scene builds from it |
-| `src/scenes/*.js` | `room.js` (a room, a person, a switch; the same room at night) and `desk.js` (a close-up, a table, a figure with a pointer). They show the level expected of every scene. Read one, then replace all three |
+| `src/scenes/*.js` | `room.js` (a room, a person, a switch; the same room at night) and `desk.js` (a close-up, a table, a figure with a pointer). `manuscript.js` shares the calendar, desk props and weekly bundles between wide and close views. Replace the three scenes and their shared props |
 | `src/notes.js` | what the presenter says; the only file with these words |
 | `src/about.mjs` | title, language, icon, colour of the loading screen |
 | `fonts/` | woff2, ttf or otf: `Name-700.woff2`, variable `Name-400-900.woff2`, cut by alphabets `Name-700.latin.woff2` + `Name-700.cyrillic.woff2`: embedded, used by name in `show.js` |
@@ -34,10 +35,11 @@ export const depot = {
 ```
 
 - `s.at(i)` is the time since beat `i` began, large and negative before it; `s.p(i, dur, delay)` runs from 0 to 1; `s.t` is the time in the scene. Every pose follows from these. No `Math.random()`, no counters, no "add a little each frame": back, thumbnails, the warm-up and every check draw moments out of order.
+- The incoming clock runs during a transition except for `match`. Chained beats can start before the transition ends. A click and a `flow` exit wait until it ends. Reduced motion holds each finished stop for its reading time in autoplay.
 - Beats chain, each begins at 60 % of the one before, so one click builds a slide in 4-6 seconds. `click: true` waits for the presenter, `full: true` waits for the end of the previous beat (somebody must arrive before pressing the switch), `gap` adds or takes seconds. `flow: true` on a scene leads into the next one without a click, `still: true` marks a last beat in which only grain moves: it is drawn 10 times a second.
 - Camera helpers are in `show-camera.js`: `rail`, `aim`, `between`, `glide`, `part`, `onScreen`; `walked(t, metres, seconds)` is for somebody walking.
 - `kit.js` also has `pierced(w, h, d, holes)`, a wall with openings, and `windowFrame`. Seen from outside, a building needs both faces of the wall and a dim room behind the glass.
-- Lamps: change `intensity`, never `visible`. Adding a light in the middle of a scene rebuilds every material.
+- Keep the light count stable by changing `intensity`. Only hide a shadow light when its measured cost warrants it. Warm both visibility states and rerun `shaders.py` and cold `live.py`.
 - A thing that must not throw a shadow (a beam of light, a glass, a lamp shade around its own light) needs `castShadow = false` **and** `receiveShadow = false`: with soft (VSM) shadows a receiver is drawn into the shadow map too.
 - A `PointLight` casts no shadow in this engine. For a lamp whose shadows matter put a `SpotLight` with a wide angle (up to 1.3 rad) in the same place next to it, `shadow.camera.near` just past the bulb.
 - Materials from `make()` measure their pattern in the object's own metres. Build geometry in its real size: `mesh.scale` stretches the grain.
@@ -109,10 +111,10 @@ Arrows, space, click, swipe and a remote; a click on the left edge goes back. `O
 DECK=/abs/dist/index.html ./deck-checks/slot.sh python -I film.py /abs/film.mp4 --hold 2.4   # in scripts/, needs ffmpeg
 ```
 
-Draws every frame at its exact moment, so the film is smooth even on a busy computer: 1920 × 1080, 60 frames a second, silent, 17-25 frames drawn a second. `--hold` is the pause where the presenter would click, `--from` and `--to` choose scenes. Watch it once: this is also the fastest way to judge the rhythm of the whole show.
+Draws every frame at its exact moment, so the film is smooth even on a busy computer: 1920 × 1080, 60 frames a second, silent, 17-25 frames drawn a second. `--hold` sets the default pause at a click. A beat’s `hold` overrides it. `--from` and `--to` choose scenes. `--size` requests even pixel dimensions. The encoder rejects a canvas of a different size before writing. For 4K set `maxCanvas: 3840` in the export build and increase `maxW` too if the 3D layer needs 4K detail. Check the actual encoded dimensions. Watch it once: this is also the fastest way to judge the rhythm of the whole show.
 
 ## Before a showing
 
-`gaps.py contrast.py seam.py jolts.py screens.py dyn.py shaders.py`, then `live.py` alone on the machine: [deck checks](../scripts/deck-checks/README.md). Reference numbers of the starter on an Apple M1, canvas 2880 × 1620, cold cache: mean tick 18.6 ms, no tick over 50 ms, nothing built on stage, ready in 8 s. A finished deck of about fifty scenes ran at 17.7 ms.
+Run [check.py --stage](../scripts/deck-checks/README.md) before the showing. Review the pictures as well as the verdict. Run the separate [release step](finishing.md#the-public-copy) when preparing audience files.
 
 If a scene is slower than its neighbours, shading of the whole frame is usually the cause, not triangles: fewer point lights, a cheaper recipe on the largest surface, `aoFade` and `dof` off where nobody sees them.

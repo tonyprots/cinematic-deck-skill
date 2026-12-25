@@ -2,13 +2,17 @@
 DECK=/abs/index.html [OK=night:3,oven:1] python -I dyn.py [id ...]   OK: beats where a jump is meant, a lamp goes on
 Flicker: share of pixels that change strongly there and back within two steps.
 Jump: the difference of two frames is far above the usual one of this beat. Seam: also flags text that is still fading next to a match; seam.py decides.
-Works in the page on a small frame, 480 x 270; the frames of a flag go to $SHOTS/dyn/."""
-import os, sys, json, base64
+Works in the page on a small frame, 480 x 270; the frames of a flag go to $SHOTS/dyn/.
+STRICT=1 exits with status 1 for any remaining flag after the OK exceptions."""
+import os, sys, json
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 DECK = Path(os.environ['DECK']).resolve()
 OUT = Path(os.environ.get('SHOTS', DECK.parent / 'shots')) / 'dyn'; OUT.mkdir(parents=True, exist_ok=True)
 FPS = int(os.environ.get('FPS', 30))
+if FPS <= 0:
+    print('FPS must be positive')
+    sys.exit(2)
 ANGLE = os.environ.get('ANGLE', 'metal' if sys.platform == 'darwin' else 'swiftshader')
 only = sys.argv[1:]; meant = [x.strip() for x in os.environ.get('OK', '').split(',') if x.strip()]
 JS = r"""
@@ -60,7 +64,8 @@ def sweep(pg, calls, tags):
 def shot(pg, calls, i, name):
     urls = [pg.evaluate(f"(() => {{ {calls[j]}; return document.getElementById('stage').toDataURL('image/jpeg', .8); }})()") for j in range(max(0, i - 2), i + 1)]
     html = ''.join(f'<img src="{u}" style="width:640px">' for u in urls)
-    (OUT / (name.replace(':', '_').replace('>', '-') + '.html')).write_text(f'<body style="margin:0;display:flex">{html}</body>')
+    icon = '<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Cpath d=%22M3 1L15 8L3 15Z%22/%3E%3C/svg%3E">'
+    (OUT / (name.replace(':', '_').replace('>', '-') + '.html')).write_text(f'{icon}<body style="margin:0;display:flex;gap:8px">{html}</body>')
 def seam(pg, ca, cb, tag):
     r = run(pg, [ca, cb])[1]
     if r['md'] > 6:
@@ -68,9 +73,16 @@ def seam(pg, ca, cb, tag):
 with sync_playwright() as p:
     b = p.chromium.launch(args=[f'--use-angle={ANGLE}', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'])
     pg = b.new_page(viewport={'width': 1280, 'height': 720})
+    errors = []
+    pg.on('pageerror', lambda e: errors.append(str(e)))
+    pg.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
     pg.goto(DECK.as_uri() + '?headless' + os.environ.get('QS', '').replace('?', '&')); pg.wait_for_function('window.ready || window.bootError', timeout=90000)
     pg.evaluate(JS)
     lst = pg.evaluate('__deck.test.list()')
+    unknown = set(only) - {e['id'] for e in lst}
+    if unknown or not any(e['beats'] and (not only or e['id'] in only) for e in lst):
+        print('unknown scenes: ' + ', '.join(sorted(unknown)) if unknown else 'nothing was checked: no beats')
+        sys.exit(2)
     for k, e in enumerate(lst):
         if only and e['id'] not in only: continue
         sid = json.dumps(e['id'])
@@ -78,8 +90,10 @@ with sync_playwright() as p:
             pv = lst[k - 1]; psid = json.dumps(pv['id']); n = max(3, int(e['tdur'] * FPS))
             tc = [f"__deck.test.trans({sid}, {j / n})" for j in range(n + 1)]
             sweep(pg, tc, [f"{pv['id']}>{e['id']}@{j/n:.2f}" for j in range(n + 1)])
-            seam(pg, f"__deck.test.seek({psid}, {len(pv['durs']) - 1}, 30)", tc[0], f"{pv['id']}-end>trans")
-            seam(pg, tc[-1], f"__deck.test.seek({sid}, 0, {e['tdur']})", f"trans>{e['id']}-start")
+            if e['enterWith'] != 'cut':
+                seam(pg, f"__deck.test.seek({psid}, {len(pv['durs']) - 1}, {100 + pv['durs'][-1]})", tc[0], f"{pv['id']}-end>trans")
+            elapsed = 0 if e['enterWith'] == 'match' else e['tdur']
+            seam(pg, tc[-1], f"__deck.test.seek({sid}, 0, {elapsed}, {{ follow: true }})", f"trans>{e['id']}-start")
         for bi, dur in enumerate(e['durs']):
             at = e['starts'][bi] if e.get('starts') else 30  # when the next beat begins: chained beats overlap
             n = int((min(at, dur + 0.4) if e['next'][bi] else dur + 0.4) * FPS)
@@ -90,9 +104,12 @@ with sync_playwright() as p:
                 t0 = max(0, dur - 0.2); m = 40
                 hold(pg, [f"__deck.test.seek({sid}, {bi}, {t0 + j / 60})" for j in range(m)], [f"{e['id']}:{bi}:{t0 + j / 60:.2f}" for j in range(m)])
         print(e['id'], 'done', flush=True)
-if only and not any(e['id'] in only for e in lst): sys.exit('nothing was checked: pass scene ids without a beat')
 skip = [f for f in flags if f['kind'] == 'jump' and ':'.join(f['at'].split(':')[:2]) in meant]; flags = [f for f in flags if f not in skip]
 (OUT / 'flags.json').write_text(json.dumps(flags, ensure_ascii=False, indent=1))
 from collections import Counter
 print('flags', len(flags), dict(Counter(f['kind'] for f in flags)), f'meant {len(skip)}')
 for f in flags: print(json.dumps(f, ensure_ascii=False))
+if errors: print('console:', errors[:6])
+if errors: sys.exit(1)
+if flags and os.environ.get('REVIEW') == '1': sys.exit(3)
+sys.exit(1 if flags and os.environ.get('STRICT') == '1' else 0)

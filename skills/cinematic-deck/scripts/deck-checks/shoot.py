@@ -5,6 +5,7 @@ DECK=/abs/index.html [SHOTS=/abs/folder] python -I shoot.py cover:0:0.5 cover:0:
   trans:id:p     the transition into the scene at progress p, 0..1
   all            the last beat of every scene
   --sheet NAME   also a contact sheet, NAME-sheet.jpg
+  --no-captions  hide the starter's text layer and number the files for a blind review
   --perf ID      ms per frame of a scene
 """
 import base64, io, json, os, sys, time
@@ -21,6 +22,8 @@ pre = []
 QS = '&' + os.environ['QS'].lstrip('?&') if os.environ.get('QS') else ''  # same as --q
 DPR = 1
 perf = []
+blind = '--no-captions' in args
+if blind: args.remove('--no-captions')
 specs = []
 i = 0
 while i < len(args):
@@ -48,6 +51,14 @@ with sync_playwright() as p:
         print('BOOT ERROR', err); print('\n'.join(logs)); sys.exit(1)
     print(f'ready in {time.time() - t:.1f} s')
     for js0 in pre: pg.evaluate(js0)
+    if blind:
+        if not pg.evaluate("""() => {
+          const scenes = window.__deck?.S;
+          if (!scenes?.length || !scenes.every(e => e.overlay)) return false;
+          for (const e of scenes) e.overlay.visible = false;
+          return true;
+        }"""):
+            sys.exit('--no-captions needs a show with a separate overlay per scene')
     if specs == ['all']:
         lst = pg.evaluate('__deck.test.list()')
         specs = [f"{e['id']}:{e['beats'] - 1}:30" for e in lst]
@@ -66,6 +77,7 @@ with sync_playwright() as p:
             name = f'{sid}-{beat}-{tb:g}'
         t1 = time.time()
         r, url = pg.evaluate(js)
+        if blind: name = f'frame-{len(files) + 1:03}'
         f = SHOTS / f'{name}.jpg'
         f.write_bytes(base64.b64decode(url.split(',', 1)[1]))
         files.append(f)

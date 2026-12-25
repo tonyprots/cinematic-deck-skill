@@ -1,13 +1,34 @@
 # Deck checks
 
-Checks used on a real production, with project paths removed. Run them with Python and Playwright (here `~/.venvs/playwright`; any environment with `playwright` and `Pillow` works), and always pass an absolute `DECK` in the same command:
+Run these commands from this directory. Activate a Python environment with Playwright, its Chromium browser and Pillow. Use the same shell for the setup and commands below.
 
 ```sh
-DECK=/abs/path/index.html ~/.venvs/playwright/bin/python -I shoot.py id:0:0.15 id:1:30 trans:id:0.5 --sheet name --dpr 2
-DECK=/abs/path/index.html ONLY=id,id ~/.venvs/playwright/bin/python -I gaps.py       # text blocks closer than 8 px or overlapping
-DECK=/abs/path/index.html ONLY=id,id ~/.venvs/playwright/bin/python -I contrast.py   # WCAG ratio under each text block
-DECK=/abs/path/index.html FPS=15 ~/.venvs/playwright/bin/python -I dyn.py id id      # flicker, spikes, seams in motion
-DECK=/abs/path/index.html ~/.venvs/playwright/bin/python -I cost.py id:0 id:2 --objects    # ms, draw calls and the objects that cost most
+export DECK=/abs/path/index.html
+PY=$(command -v python3)
+```
+
+## One verdict
+
+```sh
+"$PY" -IB check.py           # gaps, contrast, seams, motion, one-second holds, shader warm-up and media scan
+"$PY" -IB check.py --stage   # also sample lighting, test ten sizes, use three-second holds and measure cold playback at DPR 2
+```
+
+Exit 0 means the selected checks passed, 1 means a failure, 2 means incomplete coverage or invalid input, and 3 requires review (motion, media or an inconclusive timing measurement). A failure takes precedence over incomplete results, which take precedence over review. Inspect flagged images and note intentional events by scene and time. The media scan covers common image and video data URLs. Inspect the bundler inputs too, since binary modules can hide the media type. Run `check.py` directly so each child can acquire the right capture slot. Building audience copies is a [separate step](../../references/finishing.md).
+
+Contrast is a diagnostic. In the current starter it compares glyph interiors with the same pixels behind them, using linear RGB. Old engines without glyph meshes get a labelled whole-box estimate. By default the check samples the settled frame. `--stage` checks text at DPR 2 and samples fully revealed labels at ¼, ½ and ¾ of each beat up to the next automatic start. Inspect brief flashes and fades in motion separately. `STRICT=1` makes timing changes fail `frozen.py`, motion flags fail `dyn.py`, and intervals over 50 ms affect the exit code of `live.py`.
+
+## Individual checks
+
+These examples use the starter's scene IDs. Replace them for your own show. Beat numbers start at zero.
+
+```sh
+./slot.sh "$PY" -IB shoot.py --no-captions morning:0 desk:1 desk:2 evening:1 --sheet review
+./slot.sh "$PY" -IB shoot.py desk:0:0.15 desk:1:30 trans:desk:0.5 --sheet name --dpr 2
+DPR=2 ONLY=morning,desk ./slot.sh "$PY" -IB gaps.py       # overlap or less than 8 px
+DPR=2 SAMPLE_LIGHT=1 ./slot.sh "$PY" -IB contrast.py
+FPS=15 ./slot.sh "$PY" -IB dyn.py morning desk            # flicker, spikes, seams in motion
+./slot.sh "$PY" -IB cost.py desk:0 desk:2 --objects       # ms, draw calls and costly objects
 ```
 
 Payload search before a merge or showing (every hit must be a font or a runtime texture):
@@ -16,25 +37,24 @@ Payload search before a merge or showing (every hit must be a font or a runtime 
 grep -oE 'data:(image/(png|jpeg|webp|gif|avif)|video/[a-z0-9]+)' /abs/path/index.html | sort | uniq -c
 ```
 
-`dyn.py` renders on the GPU on macOS and in software elsewhere; set `ANGLE` to change the backend. Judge its flags against a run on the previous build: only new or larger ones belong to your change. It looks at a small copy of the frame and does not see shimmer of fine textures; `shimmer.py` does (`DECK=… ./slot.sh $PY shimmer.py [id …]`, full size, tiny camera steps).
+`dyn.py` renders on the GPU on macOS and in software elsewhere; set `ANGLE` to change the backend. Judge its flags against a run on the previous build: only new or larger ones belong to your change. It looks at a small copy of the frame and does not see shimmer of fine textures; `shimmer.py` does (`DECK=… ./slot.sh "$PY" -IB shimmer.py [id …]`, full size, tiny camera steps).
 
-Transitions and screens. Each prints flags, exits with 1 when there are any and leaves sheets in `$SHOTS`; look at them, the middle of a seam has no number.
+Transitions and screens. These commands report problems via their exit status. Inspect the seam and screen images in `$SHOTS`, including the middle of each seam.
 
 ```sh
-DECK=/abs/path/index.html ./slot.sh $PY seam.py [id ...]       # is p = 0 the last frame of A and p = 1 the first of B; is a match seam really equal
-DECK=/abs/path/index.html HOLD=1 ./slot.sh $PY jolts.py [first] [last]   # the running show frame by frame: jumps and frozen moments; again with HOLD=3
-DECK=/abs/path/index.html ./slot.sh $PY screens.py [id ...]    # ten window sizes on the go: 4:3, 16:10, 21:9, a phone, a 4K projector
+./slot.sh "$PY" -IB seam.py       # is p = 0 the last frame of A and p = 1 the first of B; is a match seam really equal
+HOLD=1 ./slot.sh "$PY" -IB jolts.py   # the running show frame by frame: jumps and frozen moments; again with HOLD=3
+./slot.sh "$PY" -IB screens.py    # ten window sizes on the go: 4:3, 16:10, 21:9, a phone, a 4K projector
 ```
 
 Speed checks. They open the deck without `?headless`, click `ArrowRight` like a presenter and default to `DPR=2`. Run a measurement through `quiet.sh` and any other capture through `slot.sh`: browsers running side by side spoil each other's numbers. What the results mean: [playback speed](../../references/playback-speed.md).
 
 ```sh
-export DECK=/abs/path/index.html; PY="$HOME/.venvs/playwright/bin/python -I"
-COLD=1 CONTROL=1 ./quiet.sh $PY live.py 0 4   # tick intervals per scene and transition, pauses, shaders built on stage
-COLD=1 ./quiet.sh $PY load.py                 # loading by stage
-./slot.sh $PY shaders.py                      # poses the warm-up missed
-COLD=1 ./quiet.sh $PY stall.py scene-id 2     # browser trace around one pause
-./quiet.sh $PY usage.py 0 3                   # video card, processor, frames a second: in motion and at rest
+COLD=1 CONTROL=1 ./quiet.sh "$PY" -IB live.py   # tick intervals per scene and transition, pauses, shaders built on stage
+COLD=1 ./quiet.sh "$PY" -IB load.py                 # loading by stage
+./slot.sh "$PY" -IB shaders.py                      # poses the warm-up missed
+COLD=1 ./quiet.sh "$PY" -IB stall.py desk 2     # browser trace around one pause
+./quiet.sh "$PY" -IB usage.py                   # video card, processor, frames a second: in motion and at rest
 ```
 
 `live.py` on a busy computer says so in its last line: good numbers still count, bad ones do not. A long show: measure it in parts, `live.py 0 14`, `live.py 15 29`. `dyn.py` flags a jump that is meant (a lamp goes on): name it, `OK=night:3`; a `seam` flag next to a match is often only fading text, `seam.py` decides.
@@ -44,18 +64,20 @@ COLD=1 ./quiet.sh $PY stall.py scene-id 2     # browser trace around one pause
 Sound checks, for a deck wired with [scene-sound.js](../../assets/scene-sound.js). What to do with the results: [sound](../../references/sound.md).
 
 ```sh
-$PY mix.py                       # needs ffmpeg: loudness of every beat, errors in the cue table
-./slot.sh $PY sound.py [0 4]     # clicks through live: every cue on its second of the picture; hurried click, back, mute
-$PY shoot.py $($PY sound.py --frames)   # one frame per cue: is the cause of the sound visible?
+"$PY" -IB mix.py                       # needs ffmpeg: loudness of every beat, errors in the cue table
+./slot.sh "$PY" -IB sound.py     # clicks through live: every cue on its second of the picture; hurried click, back, mute
+"$PY" -IB shoot.py $("$PY" -IB sound.py --frames)   # one frame per cue: is the cause of the sound visible?
 ```
 
 Finishing checks. When and why: [finishing](../../references/finishing.md). Each exits with 1 when something is flagged.
 
 ```sh
-BEFORE=/abs/old.html OWN=id ./slot.sh $PY frozen.py /abs/sheet.jpg    # words, order, clicks, notes untouched; what looks different
-PUBLIC=/abs/public.html PRIVATE='name' ./slot.sh $PY public.py        # DECK is the working copy: do its notes survive in the public file?
-./slot.sh $PY spare.py /abs/spare.html                                # a still per stop in one file; --check: is it from this build?
-FLAT=/abs/flat.html ./slot.sh $PY flat.py                             # a hand-made flat deck against the show
+STRICT=1 BEFORE=/abs/old.html OWN=desk ./slot.sh "$PY" -IB frozen.py /abs/sheet.jpg    # words, order, clicks, notes untouched; what looks different
+PUBLIC=/abs/public.html PRIVATE='name' ./slot.sh "$PY" -IB public.py        # DECK is the working copy: do its notes survive in the public file?
+NOTES=1 ./slot.sh "$PY" -IB spare.py /abs/spare-presenter.html
+DECK=/abs/public.html NOTES=0 ./slot.sh "$PY" -IB spare.py /abs/spare-public.html
+DECK=/abs/public.html NOTES=0 "$PY" -IB spare.py --check /abs/spare-public.html
+FLAT=/abs/flat.html ./slot.sh "$PY" -IB flat.py                             # a hand-made flat deck against the show
 ```
 
 Output goes to `$SHOTS` (default `shots/` next to the build). Runs longer than ~2 min go in the background.
@@ -66,9 +88,10 @@ The page loads with `?headless`, sets `window.ready = true` (or `window.bootErro
 
 | Method | Returns / does |
 |---|---|
-| `list()` | `[{id, beats, durs[], next[], click[], enterWith, tdur, title}]`; `next[b]` is true when beat `b + 1` starts by itself; optional `starts[b]`: how many seconds after beat `b` it does |
-| `seek(id, beat, tb, {early})` | Renders scene `id` at beat `beat`, `tb` seconds into the beat. It must reproduce the **live** pose; no shortcut branches. |
-| `trans(id, p)` | Renders the transition into `id` at progress `p` ∈ [0, 1]. |
+| `list()` | Each scene has `id, beats, durs[], next[], starts[], click[], enterWith, tdur, title` and optional `holds[]`. When `next[b]` is true the next beat or scene runs automatically. Its required `starts[b]` is the interval in seconds from the start of beat `b`. |
+| `seek(id, beat, tb, {early, follow, past, starts})` | Renders `tb` seconds into the beat. Here `starts` gives absolute beat start times on this scene's clock. `past` is the previous scene's final beat age on departure. Use `follow: true` to advance through automatic steps. |
+| `trans(id, p, {left, starts, outgoingPast})` | Renders the transition into `id` at progress `p` ∈ [0, 1]. The incoming clock runs unless the seam is a match. Supply the outgoing scene's final beat age, absolute beat starts and previous-scene age respectively. |
+| `maxCanvas` | Maximum width of the 16∶9 frame in pixels. Screen checks assume 2880 for older builds. |
 | `boxes()` | Screen boxes of visible text blocks `{x, y, w, h, text}` for gaps and contrast. |
 | `notes()` | `{id: [note of every beat]}`, for the finishing checks. |
 | `perf(id, frames)` | Mean ms per frame. |

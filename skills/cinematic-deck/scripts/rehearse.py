@@ -1,24 +1,19 @@
-"""Capture an offline HTML show that exposes the deckReview interface (Playwright)."""
+"""Capture every beat and five poses per seam of a show (Playwright)."""
 import argparse
 import json
-import re
+import sys
 from math import isfinite
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _capture import frame, launch, open_show
 
 
 def capture(page, deck_path, directory, query, adapter):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
-    page.route(re.compile(r"^https?://"), lambda route: route.abort())
-    page.goto(deck_path.as_uri() + query, wait_until="load")
-    if adapter:
-        page.evaluate(adapter.read_text(encoding="utf-8"))
-    page.wait_for_function("window.deckReview?.scenes?.length > 0", timeout=90_000)
-    page.evaluate("window.deckReview.ready")
-    page.evaluate("document.fonts.ready")
-    scenes = page.evaluate("window.deckReview.scenes")
+    scenes, native = open_show(page, deck_path, query, adapter)
     if len({s["id"] for s in scenes}) != len(scenes):
         raise ValueError("Каждой сцене нужен уникальный id")
     for scene_number, scene in enumerate(scenes, 1):
@@ -29,14 +24,12 @@ def capture(page, deck_path, directory, query, adapter):
             seconds = beat["seconds"]
             if not isfinite(seconds) or seconds < 0:
                 raise ValueError(f"Неверное время кадра в {scene_id}")
-            page.evaluate("([s,b,t]) => deckReview.seek(s,b,t)", [scene_id, beat_index, seconds])
             dest = directory / f"{scene_number:02}-b{beat_index + 1:02}.jpg"
-            page.screenshot(path=str(dest), quality=92, type="jpeg", timeout=60_000)
+            dest.write_bytes(frame(page, native, scene_id, beat=beat_index, seconds=seconds))
         if scene_number > 1:
-            for percent in (25, 50, 75):
-                page.evaluate("([s,p]) => deckReview.transition(s,p)", [scene_id, percent / 100])
+            for percent in (0, 25, 50, 75, 100):
                 dest = directory / f"{scene_number:02}-t{percent}.jpg"
-                page.screenshot(path=str(dest), quality=92, type="jpeg", timeout=60_000)
+                dest.write_bytes(frame(page, native, scene_id, progress=percent / 100))
     report = {"viewport": page.viewport_size, "scenes": scenes, "page_errors": errors}
     (directory / "capture.json").write_text(json.dumps(report, ensure_ascii=False, indent=2))
     return errors
@@ -55,7 +48,7 @@ def main():
     if any(args.output.iterdir()):
         parser.error("Для прогона укажите новую или пустую папку")
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(args=["--enable-unsafe-swiftshader"])
+        browser = launch(playwright)
         page = browser.new_page(viewport={"width": args.width, "height": args.height},
                                 device_scale_factor=1, service_workers="block")
         try:

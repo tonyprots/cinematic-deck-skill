@@ -33,6 +33,18 @@ Then ask your agent: *"Use cinematic-deck. Turn deck/index.html into a cinematic
 Start with the storyboard."* You get a storyboard to approve, then a reference scene, then the full show as one
 HTML file. Other ways to install are [below](#install).
 
+### Try the example locally
+
+From the repository root with Node.js 18+, Python, Playwright, Chromium and Pillow installed, choose a new project folder.
+
+```sh
+skills/cinematic-deck/scripts/new-show.sh ./show
+PY="$(command -v python3)" ./show/release.sh
+DECK="$PWD/show/dist/index.html" python3 -IB skills/cinematic-deck/scripts/deck-checks/check.py --stage
+```
+
+Open `show/dist/index.html` to rehearse. The example follows three pages per weekday through thirteen weeks to a 195-page manuscript. Press **A** to play through or use the arrow keys. The audience files are `public.html` and `spare-public.html`. Keep `index.html` and `spare-presenter.html` with the presenter. The separate [check suite](skills/cinematic-deck/scripts/deck-checks/README.md) reports whether the show is ready for review.
+
 ## Why
 
 A strategy talk usually ends up as 20 slides of bullets that nobody remembers. A cinematic keynote, where the
@@ -58,9 +70,9 @@ presenter drives with a clicker. Change one line of copy and only that line chan
   sentence. Keyboard, touch, speaker notes, reduced motion and a visible `scene.beat` number for feedback.
 - 🔤 **Sharp text.** Captions are a separate screen-space layer at native resolution, placed beside what they name,
   with no blur, no jitter and no white-on-white.
-- 🔍 **Checks a reviewer would make.** Contact sheets of every stop, text gaps under 8 px, WCAG contrast under each
+- 🔍 **Checks a reviewer would make.** Contact sheets of every stop, text gaps under 8 px, contrast estimates under each
   caption, a frame-by-frame motion check for flicker and seam jumps, and a search for embedded images and video.
-- 🏗️ **A working show from the first minute.** `new-show.sh` creates a project with an engine, ten transitions, sharp
+- 🏗️ **A working show from the first minute.** `new-show.sh` creates a project with an engine, 13 transitions, sharp
   text, overview, presenter window, offline build and three finished example scenes. The agent replaces the scenes
   and keeps the engine.
 - 🧍 **People who act.** Twelve ready stylised characters, a wardrobe of separate garments, expressions, speech,
@@ -105,7 +117,7 @@ presenter drives with a clicker. Change one line of copy and only that line chan
 | Storyboard in 2D before any 3D | Rough 3D animatics that turn into primitive scenes; polishing scenes that later get cut |
 | First 3D scene is the reference, at final quality | Showing "white studio + low-poly primitives" and rebuilding twice |
 | No primitive showings, interim included | Bare boxes and spheres on a plain background |
-| Beats autoplay; the key number is on the first frame | Wasted clicks, empty first frames, "show it immediately" in every round |
+| Beats autoplay. Lead with the claim and let demonstrations reveal the result after the evidence | Wasted clicks and empty opening frames |
 | Text is a sharp screen-space layer | Blurry, tiny, overlapping, jittering or white-on-white captions |
 | Every stop changes something; metaphors read without captions | Duplicates, misread metaphors, objects passing through each other |
 | Every seam has an owner and a frame contract | Missing transitions, page flips, jumps, white flashes |
@@ -163,6 +175,19 @@ Markdown, JavaScript and Python. It needs a shell, a browser it can drive headle
 | [`scripts/score-profile.py`](skills/cinematic-deck/scripts/score-profile.py), [`take.py`](skills/cinematic-deck/scripts/take.py) | Timing profile of a show, long-take study |
 | [`scripts/film.py`](skills/cinematic-deck/scripts/film.py) | The show as an MP4 |
 | [`scripts/render-iris.py`](skills/cinematic-deck/scripts/render-iris.py) | Optional Blender render of an iris transition |
+| [`tests/`](tests) | Regression tests for timing, delivery, text checks and browser playback |
+
+### Test a change to the skill
+
+After building the example in [Quick start](#quick-start), run these from the repository root in the same Python environment.
+
+```sh
+MODULES="$PWD/show/node_modules" python3 -IB -m unittest discover -s tests
+node --test tests/timing.mjs
+DECK="$PWD/show/dist/index.html" python3 -IB tests/browser_smoke.py
+```
+
+The browser test needs all four files from `release.sh`. It checks the starter's manuscript on arrival, autoplay with reduced motion, both audience copies, speaker backups and the storyboard. Use `check.py --stage` on your own show.
 
 ## FAQ
 
@@ -190,8 +215,8 @@ and tested with Claude Code.
 - The quality bar depends on the model and its WebGL skill. The gates block the known failure modes, but judging
   a picture still needs a human.
 - The checks expect the deck to expose a small test API (`window.__deck.test`: `list`, `seek`, `trans`, `boxes`,
-  `perf`, `renderer`, `scene`); see [the checks README](skills/cinematic-deck/scripts/deck-checks/README.md). `rehearse.py` uses its own
-  contract, described in [stagecraft.md](skills/cinematic-deck/references/stagecraft.md#capture-contract).
+  `perf`, `renderer`, `scene`); see [the checks README](skills/cinematic-deck/scripts/deck-checks/README.md). `rehearse.py` and `take.py` use this API directly and also support the custom
+  `deckReview` contract described in [stagecraft.md](skills/cinematic-deck/references/stagecraft.md#capture-contract).
 - People are stylised, not photoreal. A sharply bent elbow shows the seam of a sleeve, and four or five detailed
   figures in one shot is a practical limit on a laptop.
 - *The Last Boring Slide* is someone else's published work. The skill contains a written analysis of it, not its

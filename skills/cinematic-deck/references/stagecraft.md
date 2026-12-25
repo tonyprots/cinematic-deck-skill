@@ -44,13 +44,13 @@ Warm the next heavy scene, retire unused textures and cap the render buffer. Mea
 
 ## Capture contract
 
-Expose `window.deckReview.scenes` as an array of `{id, beats: [{seconds, note}]}`. Each duration is the elapsed time from that beat's start to its settled frame. `deckReview.ready` may be a promise. Resolve `seek(sceneId, beatIndex, seconds)` and `transition(incomingId, fraction)` after rendering and holding that exact pose. The API uses a zero-based beat index. A local JavaScript adapter can implement the contract on another engine.
+The starter already exposes `window.__deck.test`. Both `rehearse.py` and `take.py` use it directly, including on earlier starter builds. `--query "?headless"` on `rehearse.py` skips live warm-up. For a custom show, expose `window.deckReview.scenes` as an array of `{id, beats: [{seconds, note}]}`. Each duration is the elapsed time from that beat's start to its settled frame. `deckReview.ready` may be a promise. Resolve `seek(sceneId, beatIndex, seconds)` and `transition(incomingId, fraction)` after rendering and holding that exact pose. The API uses a zero-based beat index. A local JavaScript adapter can implement the contract on another engine.
 
 ```sh
 python scripts/rehearse.py show.html rehearsal-01
 ```
 
-The [capture script](../scripts/rehearse.py) uses Python, Playwright and an installed Chromium browser. It opens the show offline, records every stop at 1280×720 and three phases per seam, and writes notes and browser errors to `capture.json`. Pass an adapter with `--adapter`. Test the user-facing controls separately.
+The [capture script](../scripts/rehearse.py) uses Python, Playwright and an installed Chromium browser. It opens the show offline, records every stop at 1280×720 and five phases per seam. It writes scene timings and browser errors to `capture.json`. A custom `deckReview` can include notes, so keep reports private. Pass a local adapter with `--adapter` when needed. Test the user-facing controls separately.
 
 ## Carry the actual pixels around a turn
 

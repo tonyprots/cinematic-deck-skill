@@ -4,19 +4,23 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Storyboard</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%233F6F68'/><path d='M3 5h10v6H3z' fill='%23fff'/></svg>">
 <style>
-  body { margin: 0; padding: 32px; background: #F4F0E8; color: #1B1815; font: 16px/1.4 system-ui, sans-serif } h1 { margin: 0 0 4px; font-size: 28px } p { margin: 0 0 24px; color: #5B544A }
-  main { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 24px } article { background: #fff; border-radius: 12px; overflow: hidden } svg { display: block; width: 100%; background: #E7DFD0 }
-  dl { margin: 0; padding: 16px; display: grid; grid-template-columns: 84px 1fr; gap: 6px 12px } dt { color: #6B6358; font-size: 14px } dd { margin: 0 } .says { font-weight: 650; font-size: 18px }
+  body { margin: 0; padding: clamp(12px, 4vw, 32px); background: #F4F0E8; color: #1B1815; font: 16px/1.4 system-ui, sans-serif } h1 { margin: 0 0 8px; font-size: 28px } p { margin: 0 0 24px; color: #5B544A }
+  main { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 24px } article { background: #fff; border-radius: 12px; overflow: hidden } svg { display: block; width: 100%; background: #E7DFD0 }
+  dl { margin: 0; padding: 16px; display: grid; grid-template-columns: 84px 1fr; gap: 10px 12px } dt { color: #6B6358; font-size: 14px } dd { margin: 0 } .says { font-weight: 650; font-size: 18px }
   svg * { vector-effect: non-scaling-stroke } .go { fill: none; stroke: #B4552F; stroke-width: 2; marker-end: url(#a) } .t { fill: #1B1815 } .o { fill: #3F6F68 } .w { fill: #CFC3AE }
   @media print { article { break-inside: avoid } }
 </style></head><body><h1 id="name"></h1><p id="idea"></p><main></main>
 <script>
 const NAME = 'Name of the show', IDEA = 'The one thing the audience takes home. Length, place, who presents.';
 const CARDS = [
-  { id: 'morning', says: 'A day starts with a switch', shows: 'A person comes in and presses the switch; three lamps go on one by one', clicks: 'before the door opens', after: 'the next scene through the wall on the right', source: 'no figures',
+  { id: 'morning', says: 'A day starts with a switch', shows: 'A person comes in and presses the switch; three lamps go on one by one', clicks: 'before the door opens', after: 'push in on the desk under the middle lamp', source: 'no figures',
+    inference: 'One small action changes the whole room', evidence: 'Three pools of light reach the desk after one press',
     sketch: '<rect class="w" y="68" width="160" height="22"/><rect class="t" x="8" y="8" width="60" height="6"/><rect class="o" x="26" y="34" width="12" height="34"/><circle class="o" cx="32" cy="28" r="6"/><rect class="w" x="100" y="56" width="40" height="4"/><path class="go" d="M44 52h34"/>' },
 ];
 document.getElementById('name').textContent = document.title = NAME; document.getElementById('idea').textContent = IDEA;
+const safe = value => { const el = document.createElement('span'); el.textContent = value; return el.innerHTML; };
 document.querySelector('main').innerHTML = CARDS.map((c, i) => `<article><svg viewBox="0 0 160 90"><defs><marker id="a" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0l8 4-8 4z" fill="#B4552F"/></marker></defs>${c.sketch}</svg><dl>
-<dt>${i + 1} ${c.id}</dt><dd class="says">${c.says}</dd><dt>Happens</dt><dd>${c.shows}</dd><dt>Clicks</dt><dd>${c.clicks || 'none'}</dd><dt>Then</dt><dd>${c.after || ''}</dd><dt>Source</dt><dd>${c.source || ''}</dd></dl></article>`).join('');
+<dt>${i + 1} ${safe(c.id)}</dt><dd class="says">${safe(c.says)}</dd><dt>Happens</dt><dd>${safe(c.shows)}</dd>
+<dt>Inference</dt><dd>${safe(c.inference || 'What can viewers conclude?')}</dd>
+<dt>Evidence</dt><dd>${safe(c.evidence || 'What visible change proves it?')}</dd><dt>Clicks</dt><dd>${safe(c.clicks || 'none')}</dd><dt>Then</dt><dd>${safe(c.after || '')}</dd><dt>Source</dt><dd>${safe(c.source || '')}</dd></dl></article>`).join('');
 </script></body></html>

@@ -7,10 +7,10 @@ Open when every scene is built and the show is about to be shown or handed over.
 One round over finished scenes: look as a stranger, fix the few worst things, prove that nothing else moved. Without hard limits such a round rewrites captions, adds flourishes and slows the show down, a day before the date.
 
 1. **Freeze.** Copy the current build to `before.html` and the scene's sources to a backup folder.
-2. **Look without the words.** Capture the last frame of every beat and the middle of every long move with the captions hidden. Give them to somebody who has not worked on the scene (a fresh subagent) with the critic's brief below. The author of a scene sees what was meant.
+2. **Look without the words.** Use `shoot.py --no-captions` in a fresh shots directory. Capture the last frame of every beat and the middle of every long move with the captions hidden. Give them to somebody who has not worked on the scene (a fresh subagent) with the critic's brief below. The author of a scene sees what was meant.
 3. **Choose.** Of the critic's list take the two to four most visible defects per scene. Compare what the critic read in the picture with what the scene must say: a mismatch goes first. A good scene is left alone, and the report says so.
 4. **Fix**, one scene at a time.
-5. **Prove.** `frozen.py` with 0 flags and a look at its before/after sheet; `gaps.py`, `contrast.py`, `dyn.py` clean; `live.py` before and after on the same quiet machine: the mean no more than 1 ms worse (a single pair of runs differs by up to 2 ms on its own: take turns, three runs each, compare the averages), no repeated tick over 50 ms, no shader built on stage.
+5. **Prove.** Run [the finishing checks](../scripts/deck-checks/README.md#individual-checks) with `BEFORE` pointing to the saved build, `DECK` to the new one and `STRICT=1`. Inspect the comparison sheet. Resolve flags from `frozen.py`, `gaps.py`, `contrast.py` and `dyn.py`. Alternate three quiet `live.py` runs per build. The mean may rise by at most 1 ms. Investigate repeated ticks over 50 ms and any shader built on stage.
 6. **Report** in five lines: weak, done, numbers before and after, left for others. What is not finished and proved by the deadline goes back to the backup.
 
 One round is the default. A second one needs a reason in the first report.
@@ -38,27 +38,38 @@ Put this list into the brief of everybody who touches a scene, with the exceptio
 
 Organisers ask for the file, and the working one carries the presenter's notes.
 
-- **Keep the notes in one file of their own** (`notes.js`: scene to a line per beat). Nothing else holds those words. The public build puts an empty module in its place, with esbuild: `alias: { '#notes': PUBLIC ? './no-notes.js' : './notes.js' }`. Cutting notes out of scene sources by pattern misses the first one written differently.
+- **Keep the notes in one file of their own** (`src/notes.js`, one line per beat). Import them through `#notes`. The [starter build](../assets/starter/build.mjs) maps that alias to `src/no-notes.js` in the public copy. Cutting notes out of scene sources by pattern misses the first one written differently.
 - The notes panel and its key are inert without notes. Drop the key from the help too.
-- Expose `__deck.test.notes()`. `public.py` takes the notes from the running working copy and looks for every run of five words in the public file, then compares scenes and captions, and searches for paths, addresses and `PRIVATE=` words (names from the notes, a client).
-- Two files, two names that cannot be confused. Rebuild both after every edit.
+- Expose `__deck.test.notes()` on both builds. A talk without notes exports `NOTES = {}`. The public build must always return `{}`, including when the working file has old scenes or surplus notes. The starter rejects direct imports of `src/notes.js` in the public build.
+- `public.py` compares scenes and captions, checks the complete notes object and looks for phrases of up to five words from the notes in the file, except for text already on screen. It also flags paths, addresses and `PRIVATE=` words (for example a client name). Review photos, video, audio and their metadata separately.
+- The starter embeds the engine and three.js licences, plus the notices for bundled adaptations. Keep the licences when moving the project. Check rights and add notices for any fonts, media or code you bring in.
 
 ## The spare deck
 
 The hall computer may have no WebGL, the projector may choke. Have a file that opens anywhere.
 
-- **By default take it from the show**: `spare.py` writes one still per stop into one HTML file with the same notes under N; printing it gives a PDF. It carries the fingerprint of the build: `spare.py --check` flags a spare older than the show. `NOTES=0` makes the one for outsiders.
-- **A hand-made flat deck** is worth its price only when it must be edited in an office program, read without a speaker, or hold more detail. Then every edit of a caption or number goes into both on the same day. Mark every slide with `data-scene` and run `flat.py`: it compares scenes, order, words and numbers. Deliberate differences are marked in the file (`data-extra`, `data-differs="why"`), not remembered.
+- **Take the spare from the matching show.** `spare.py` writes one still per stop into one HTML file. Print it for a PDF. Only the presenter version can show notes with N. Build the public spare from the checked public show. Each spare records the source fingerprint and the audience. `--check` verifies both and rejects a notes panel in a public spare.
+- **A hand-made flat deck** can serve readers without a speaker, editors in office software or a more detailed handout. Update both versions together. Mark every slide with `data-scene` and run `flat.py`. It compares scenes and captions in reading order, including signs, numbers and recognised units. Mark extra slides with `data-extra`. Use `data-differs="why"` to allow rewording in a scene. In that case the numeric sequence must still match. Check the rewritten labels and any unusual units by eye.
 - Open the spare once on the computer of the hall.
 
 ## One command before handing over
 
-The four files drift apart when they are built by hand. Keep a `release.sh` in the project and send nothing built another way:
+Run the starter's `./release.sh` after every edit. It runs the checks from `tools/deck-checks/` in the project. Set `PY` to a Python executable with Playwright and its Chromium installed, or activate that environment. `CHECKS` can point at an updated checks directory. Only use the output after the command succeeds.
+
+| Who | Interactive | Spare |
+|---|---|---|
+| Presenter only | `dist/index.html` | `dist/spare-presenter.html` |
+| Audience | `dist/public.html` | `dist/spare-public.html` |
+
+Hand over only the requested audience files. Never send the whole directory or a legacy `spare.html` whose audience is unknown.
+
+To recheck a spare later, or compare a hand-made flat deck:
 
 ```sh
-set -e; export DECK=$PWD/dist/index.html; C=/abs/deck-checks; PY="python -I"      # stops at the first flag
-node build.mjs; PUBLIC=1 node build.mjs
-PUBLIC=$PWD/dist/public.html $PY $C/public.py
-$PY $C/spare.py $PWD/dist/spare.html; NOTES=0 $PY $C/spare.py $PWD/dist/spare-public.html
-FLAT=$PWD/dist/flat.html $PY $C/flat.py                                          # only with a hand-made flat deck
+PY=${PY:-python3}
+DECK=dist/public.html NOTES=0 "$PY" -I tools/deck-checks/spare.py --check dist/spare-public.html
+DECK=dist/index.html NOTES=1 "$PY" -I tools/deck-checks/spare.py --check dist/spare-presenter.html
+# Optional. Use the full deck-checks directory in the skill for this check.
+CHECKS=/abs/path/to/cinematic-deck/scripts/deck-checks
+DECK=dist/index.html FLAT=dist/flat.html "$CHECKS/slot.sh" "$PY" -I "$CHECKS/flat.py"
 ```

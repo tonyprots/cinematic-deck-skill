@@ -1,7 +1,7 @@
 import { createShow } from '../engine/show-engine.js';
 import { createDesk } from '../engine/show-desk.js';
 import about from './about.mjs';
-import { NOTES } from '#notes'; // an empty list in the public copy
+import { NOTES } from '#notes'; // an empty object in the public copy
 import { SCENES, SHOW } from './show.js';
 
 (async () => {

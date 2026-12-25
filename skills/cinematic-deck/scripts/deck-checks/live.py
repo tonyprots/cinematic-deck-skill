@@ -32,6 +32,9 @@ with sync_playwright() as p:
     load = [os.getloadavg()[0]]; print(f'ready in {time.time() - t:.1f} s, system load {load[0]:.1f}')
     if ctl: ctl.evaluate(EMPTY)
     last = min(B, len(pg.evaluate('__deck.test.list()')) - 1)
+    if not 0 <= A <= last:
+        print('nothing to measure: check the scene range')
+        sys.exit(2)
     pg.evaluate(WATCH); t = time.time()
     while time.time() - t < 900:
         i = pg.evaluate('__deck.info()')
@@ -41,11 +44,17 @@ with sync_playwright() as p:
             if i['index'] >= last and i['beat'] == i['beats'] - 1: break
             pg.evaluate('__click = performance.now()'); pg.keyboard.press('ArrowRight')
         time.sleep(.1)
+    else:
+        sys.exit('measurement timed out before the last stop')
     al = []
-    for k, o in pg.evaluate('__r').items():
+    records = pg.evaluate('__r')
+    for k, o in records.items():
         f = sorted(o['f']); al += f
         if f: print(f"{k:14} ticks {len(f):4}  mean {sum(f) / len(f):5.1f}  95% {at(f, .95):4.0f}  worst {f[-1]:5.0f}  >50 ms {sum(x > 50 for x in f):3}  programs built {o['p']}")
     al.sort()
+    if not al:
+        print('no moving frames measured')
+        sys.exit(2)
     print(f"{'ALL':14} ticks {len(al):4}  mean {sum(al) / len(al):5.1f}  95% {at(al, .95):4.0f}  99% {at(al, .99):4.0f}  worst {al[-1]:5.0f}  >50 ms {sum(x > 50 for x in al)}  >100 ms {sum(x > 100 for x in al)}")
     sysg = ctl.evaluate('__g') if ctl else []
     for w, after, d, end in pg.evaluate('__gaps'):
@@ -56,3 +65,8 @@ with sync_playwright() as p:
     load.append(os.getloadavg()[0]); n = os.cpu_count() or 8
     if max(load) > 2 * n: print(f'NOTE: system load {load[0]:.0f} -> {load[1]:.0f} on {n} cores. Good numbers still count; bad ones and a quality below 1 do not: repeat on a quiet computer.')
     tail(log); b.close()
+    if ctl: cb.close()
+    if log['errors'] or log['requests'] or any(o['p'] for o in records.values()):
+        sys.exit(1)
+    if os.environ.get('STRICT') == '1' and al[-1] > 50:
+        sys.exit(3 if max(load) > 2 * n else 1)

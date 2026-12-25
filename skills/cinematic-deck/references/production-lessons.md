@@ -4,7 +4,7 @@ Learned on a real production: a long business deck turned into procedural three.
 
 ## 1. Gate quality before the first showing
 
-- **Storyboard first, in 2D.** One card per stop: on-screen text, visible action, transition, a sketch. Sheet to copy: [storyboard.html](../assets/storyboard.html). It fixes the scene list with the content owner at the cost of minutes, not rebuilds. Do not substitute a "rough 3D animatic": every primitive scene in that production started as one.
+- **Storyboard first, in 2D.** Each stop has words, a source, an action, a sketch, the intended inference, the visible evidence and a transition. Sheet to copy: [storyboard.html](../assets/storyboard.html). It fixes the scene list with the content owner at the cost of minutes, not rebuilds. Do not substitute a "rough 3D animatic": every primitive scene in that production started as one.
 - **The first 3D scene is the reference scene, at final quality from its first commit**: shader environment, real light, an event during the camera move, detail matched to shot size. Extract its environment, lighting rig and materials into a kit; every later scene starts from that kit.
   - *Defect:* v1 and v2 were shown as "white studio + low-poly primitives"; two full rebuilds followed. Only the planet scene reached the bar, and it became the reference in v3.
 - **Banned on any showing, interim included:** bare primitives (box, sphere, cylinder, capsule) without their own material; a plain white or grey studio background; flat-coloured `MeshBasicMaterial` stand-ins for physical objects.
@@ -13,7 +13,7 @@ Learned on a real production: a long business deck turned into procedural three.
 ## 2. Beats run on their own; clicks are rare
 
 - Default every beat to autoplay. Add a click only where the presenter must finish a sentence before the picture moves on.
-- The number, status or claim a slide exists for is visible on the **first frame** after the transition. Never reveal it behind a click.
+- On a status slide the key number or claim is visible on the **first frame** after the transition. For an experiment, show the question or premise first, then let the action reveal the answer.
   - *Defect:* the key figures of one slide were requested "show immediately" in four separate rounds.
 - The first frame after any transition already has the scene's world and its headline. An empty background, a half-drawn title or objects still assembling count as defects.
 - Closing sequences chain automatically (pullback → reaction → next scene) with no waiting click and no pause longer than about 1 s.
@@ -30,7 +30,7 @@ Learned on a real production: a long business deck turned into procedural three.
 
 ## 4. A metaphor must read correctly without its caption
 
-- For each new visual idea, ask a critic who has not seen the caption: "What does this picture say?" Compare the answer with the source slide's claim.
+- Start with the reference pair. Capture it with `shoot.py --no-captions` and ask a critic who has not seen the caption: "What does this picture say?" Compare the answer with the source slide's claim.
   - *Defect:* game tokens that read as gambling, falling money that pointed at the wrong cause, a network diagram that looked like a biological specimen.
 - Physical plausibility is part of legibility:
   - nothing passes through anything (a tool through a door, a moving part through its holder);

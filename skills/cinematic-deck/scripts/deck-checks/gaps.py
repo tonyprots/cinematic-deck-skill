@@ -1,24 +1,24 @@
 """Gaps between text blocks at every stop: prints pairs closer than 8 px and overlaps."""
-import json, sys, pathlib
+import os, sys
+sys.dont_write_bytecode = True; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _deck import launch, open_deck, tail
 from playwright.sync_api import sync_playwright
-import os
-DIST = pathlib.Path(os.environ['DECK']).resolve()
 ONLY = set(os.environ.get('ONLY', '').split(',')) - {''}
 with sync_playwright() as p:
-    b = p.chromium.launch(headless=True, args=['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'])
-    pg = b.new_page(viewport={'width': 1920, 'height': 1080})
-    logs = []
-    pg.on('console', lambda m: logs.append(f'[{m.type}] {m.text}') if m.type in ('error', 'warning') else None)
-    pg.on('pageerror', lambda e: logs.append(f'[pageerror] {e}'))
-    pg.goto(DIST.as_uri() + '?headless' + os.environ.get('QS', '').replace('?', '&'))
-    pg.wait_for_function('window.ready || window.bootError', timeout=60000)
+    b = launch(p)
+    pg, log = open_deck(b, test=True, dpr=float(os.getenv('DPR', '1')))
     lst = pg.evaluate('__deck.test.list()')
-    stops = bad = 0
+    unknown = ONLY - {e['id'] for e in lst}
+    if unknown:
+        print('unknown scenes:', ', '.join(sorted(unknown)))
+        sys.exit(2)
+    stops = blocks = bad = 0
     for e in lst:
         if ONLY and e['id'] not in ONLY: continue
         for beat in range(e['beats']):
-            bx = pg.evaluate(f"(() => {{ __deck.test.seek({json.dumps(e['id'])}, {beat}, 30); return __deck.test.boxes(); }})()")
+            bx = pg.evaluate("([id, beat]) => { __deck.test.seek(id, beat, 30); return __deck.test.boxes(); }", [e['id'], beat])
             stops += 1
+            blocks += len(bx)
             for i in range(len(bx)):
                 for j in range(i + 1, len(bx)):
                     a, c = bx[i], bx[j]
@@ -33,5 +33,9 @@ with sync_playwright() as p:
             for t in bx:
                 if t['x'] < 0 or t['y'] < 0 or t['x'] + t['w'] > 1920 or t['y'] + t['h'] > 1080:
                     bad += 1; print(f"{e['id']}:{beat}  OUTSIDE  {t['text']!r} {t}")
-    print(f'stops {stops}, flags {bad}')
-    print('\n'.join(logs) or 'console: clean')
+    print(f'stops {stops}, blocks {blocks}, flags {bad}')
+    tail(log); b.close()
+if not blocks:
+    print('nothing was checked: no text blocks')
+    sys.exit(2)
+sys.exit(1 if bad or log['errors'] or log['requests'] else 0)

@@ -19,16 +19,17 @@ with sync_playwright() as p:
     b = launch(p)
     for d, sizes in SIZES.items():
         pg, log = open_deck(b, dpr=d, size=sizes[0]); L = pg.evaluate('__deck.test.list()'); ids = [e['id'] for e in L]
+        max_canvas = pg.evaluate('__deck.test.maxCanvas ?? 2880')
         for w, h in sizes:
             pg.set_viewport_size({'width': w, 'height': h}); pg.wait_for_timeout(350)
             for n, s in enumerate(sys.argv[1:] or [ids[i] for i in sorted({0, len(ids) // 2, len(ids) - 1})]):
                 k = ids.index(s); r = pg.evaluate(READ, [k, L[k]['beats'] - 1, n == 0]); flags = []
                 if max(map(abs, r['mid'])) > 1: flags.append(f"not centred: {r['mid']}")
                 if r['out']: flags.append(f"text past the frame: {r['out'][:3]}")
-                want = min(d, 2880 / min(r['css'][0], r['css'][1] * 16 / 9)); have = r['px'][0] / r['css'][0]
+                want = min(d, max_canvas / min(r['css'][0], r['css'][1] * 16 / 9)); have = r['px'][0] / r['css'][0]
                 if abs(have - want) > .02: flags.append(f'{have:.2f} px per css pixel, expected {want:.2f}')
                 bad += len(flags); pg.screenshot(path=str(OUT / f'{w}x{h}@{d}-{s}.jpg'), quality=80, type='jpeg')
                 print(f"{w}x{h}@{d}  {s:12} canvas {r['px'][0]}x{r['px'][1]}  quality {r['q']}  {'FLAG ' + '; '.join(flags) if flags else 'ok'}", flush=True)
-        bad += len(log['errors']); tail(log); pg.close()
+        bad += len(log['errors']) + len(log['requests']); tail(log); pg.close()
     b.close()
 print('flags:', bad, ' frames:', OUT); sys.exit(1 if bad else 0)

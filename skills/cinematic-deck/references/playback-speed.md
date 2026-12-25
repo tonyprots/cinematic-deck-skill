@@ -26,7 +26,7 @@ Why a finished show stutters and how to prove it no longer does. The code is [sm
 **Pace.** Full rate in motion, 30 at rest, 10 where only grain moves, 0 when the screen is blacked out or nobody has touched anything for five minutes. The last picture stays on the screen. Any input restores the full rate at the next tick. Do not slow down on loss of focus: the notes window may have it while the show is on the projector. Do not judge quality from intervals at a reduced rate (`pace.steady`).
 
 **Hidden cost.** Look here before simplifying what the audience sees:
-- a lamp with intensity 0 and `castShadow` still renders its shadow map: set `visible = false`, and include the switched-on state in the warm-up;
+- a lamp with intensity 0 and `castShadow` still renders its shadow map: if this cost matters, set `visible = false`, warm both states and verify that no programs are built on stage;
 - geometry behind a wall or outside the frame still goes into shadow maps and into a mirror floor;
 - a blur or glow pass of zero strength still runs;
 - shadow maps can be refreshed every second frame when the lamp stands still.
@@ -60,12 +60,14 @@ function frame(now) {
 Measure at device pixel ratio 2 with a cold shader cache, one run at a time. At ratio 1 or with a warm cache both main defects are invisible.
 
 ```sh
-export DECK=/abs/path/index.html; PY="$HOME/.venvs/playwright/bin/python -I"
-COLD=1 CONTROL=1 ./quiet.sh $PY live.py      # clicks through the show; 0 programs built, 0 ticks over 50 ms
-./slot.sh $PY shaders.py                     # which pose the warm-up missed
-COLD=1 ./quiet.sh $PY stall.py scene-id 2    # why one place pauses
-./quiet.sh $PY usage.py                      # load in motion and at rest
-COLD=1 ./quiet.sh $PY load.py                # what the warm-up costs, by stage
+# Run in scripts/deck-checks with your Playwright environment active.
+export DECK=/abs/path/index.html
+PY=$(command -v python3)
+COLD=1 CONTROL=1 ./quiet.sh "$PY" -IB live.py
+./slot.sh "$PY" -IB shaders.py
+COLD=1 ./quiet.sh "$PY" -IB stall.py desk 2   # scene ID and number of clicks
+./quiet.sh "$PY" -IB usage.py
+COLD=1 ./quiet.sh "$PY" -IB load.py
 ```
 
 Compare with the previous build in the same minutes, not with numbers from yesterday. Give each part a switch while you measure, so a gain can be attributed.

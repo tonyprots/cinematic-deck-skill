@@ -39,25 +39,59 @@ def open_deck(b, test=False, at=0, dpr=DPR, size=(1920, 1080), timeout=400, path
 
 
 def plan(scenes, hold=2.6, end=4):
-    """The show in real time: [(seconds, state(t))] with states {id, b, t, past, starts} or {id, p, past}. hold: seconds where the presenter would click.
-    starts: when each beat of the scene really began, so its own clock (sway, a slow push) runs on through a click."""
-    out, past, was = [], 100, None
+    """Return (duration, state(t)) pairs. Keep both scenes' clock histories across a seam."""
+    out, past, previous, was = [], 100, 100, None
     for n, e in enumerate(scenes):
         lead = e['tdur'] if n and e['enterWith'] else 0
-        if lead: out.append((lead, lambda t, e=e, w=past, a=was: {'id': e['id'], 'p': min(1, t / e['tdur']), 'past': w, 'starts': a}))
+        if lead:
+            out.append((lead, lambda t, e=e, w=past, a=was, prev=previous: {
+                'id': e['id'], 'p': min(1, t / e['tdur']), 'past': w, 'starts': a, 'outgoingPast': prev}))
         skip = 0 if e['enterWith'] == 'match' else lead   # around a match both clocks stand still
         at = [0]
+        holds = e.get('holds') or [None] * e['beats']
         for b in range(e['beats']):
-            last = b == e['beats'] - 1; d = e['starts'][b] if e['next'][b] else e['durs'][b] + hold
+            last = b == e['beats'] - 1
+            pause = holds[b] if holds[b] is not None else hold
+            d = e['starts'][b] if e['next'][b] else e['durs'][b] + pause
             if last and n == len(scenes) - 1: d = e['durs'][b] + end
-            out.append((max(d - skip, 0), lambda t, e=e, b=b, s=skip, w=past, at=at: {'id': e['id'], 'b': b, 't': t + s, 'past': w, 'starts': at[:b + 1]})); at.append(at[b] + d); skip = max(skip - d, 0)
-        past, was = d, at[:e['beats']]
+            # Automatic steps run during entry. A click or another scene must wait for the seam to end.
+            if last or not e['next'][b]: d = max(d, skip)
+            if d > skip:
+                out.append((d - skip, lambda t, e=e, b=b, s=skip, w=past, at=at: {
+                    'id': e['id'], 'b': b, 't': t + s, 'past': min(w, 100), 'starts': at[:b + 1]}))
+            at.append(at[b] + d)
+            skip = max(skip - d, 0)
+        previous, past, was = min(past, 100), d, at[:-1]
     return out
+
+
+DRAW_FRAME = """async (T, q) => {
+    if (q.p == null) T.seek(q.id, q.b, q.t, { past: q.past, starts: q.starts });
+    else T.trans(q.id, q.p, { left: q.past, starts: q.starts, outgoingPast: q.outgoingPast });
+    await T.settle?.();
+}"""
+
+
+def frames(timeline, fps):
+    """Use one frame grid for the whole film, including seams between frame timestamps."""
+    start, frame = 0.0, 0
+    total = int(sum(duration for duration, _ in timeline) * fps + 1e-9)
+    for duration, state in timeline:
+        while frame < total and frame / fps < start + duration - 1e-9:
+            yield state(max(0, frame / fps - start))
+            frame += 1
+        start += duration
+
+
+def check_canvas(requested, actual):
+    if tuple(requested) != tuple(actual):
+        raise ValueError(f'requested {requested[0]}x{requested[1]}, stage is {actual[0]}x{actual[1]}. '
+                         'Choose a smaller --size or increase maxCanvas in the show and rebuild.')
 
 
 def words(pg):
     """What the audience reads and what the presenter does: per scene its id, title, clicks, and the texts and the note of every beat."""
-    return pg.evaluate("""() => { const T = __deck.test, N = T.notes ? T.notes() : null; return T.list().map(e => ({ id: e.id, title: e.title, beats: e.beats, durs: e.durs, enter: e.enterWith || null, click: e.click || [], next: e.next || [],
+    return pg.evaluate("""() => { const T = __deck.test, N = T.notes ? T.notes() : null; return T.list().map(e => ({ id: e.id, title: e.title, beats: e.beats, durs: e.durs, starts: e.starts || [], tdur: e.tdur || 0, holds: e.holds || [], enter: e.enterWith || null, click: e.click || [], next: e.next || [],
       says: Array.from({ length: e.beats }, (_, b) => { T.seek(e.id, b, 30); return T.boxes().map(x => x.text); }), notes: N ? Array.from({ length: e.beats }, (_, b) => (N[e.id] || [])[b] || '') : null })); }""")
 
 
