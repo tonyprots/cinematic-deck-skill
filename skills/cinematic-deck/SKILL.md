@@ -14,6 +14,7 @@ Let the audience witness a change and infer the point. Keep the presenter in con
 | New show or a conversion | [Storyboard](#storyboard), then a reference scene and its outgoing transition | What a viewer inferred, the finished offline file and rehearsal results |
 | Improve an approved show | Save a baseline. Use the [graphics pass](references/graphics-pass.md) and [critical round](references/finishing.md) | Matched frames and a strict `frozen.py` comparison of words, notes, clicks, timing and order |
 | Diagnose stutter, heat or loading | Reproduce the exact moment. Use [playback speed](references/playback-speed.md) and compare like-for-like runs | The cause, the change and a repeat measurement at the same quality |
+| Make a cover, a poster or a link preview | An existing build and [a poster frame](references/engine.md#a-poster-frame) | The picture, compared with the live frame and viewed at 400 px |
 | Rehearse, prepare copies or export video | Start from the existing build. See [delivery](#delivery) | Only the requested files and checks relevant to them |
 
 Keep an existing project's engine and approved content unless the user asks for a change. A new WebGL show uses the starter. Open references only as their subjects come up.

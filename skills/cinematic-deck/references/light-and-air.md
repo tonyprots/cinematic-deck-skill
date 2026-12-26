@@ -38,11 +38,14 @@ export const evening = { id: 'evening', look: { air: 1, halo: 0.5 }, beats: [{ d
 
 ## An effect as a clip
 
-24 physical scenes (explosion, sparks, silk, soap bubbles, lava, lightning, a black hole and more) come with the `motion-film` skill. They take 0.5-2 s a frame, so the deck shows a finished take:
+24 physical scenes (explosion, sparks, silk, soap bubbles, lava, lightning, a black hole and more) come with the `motion-film` skill. The same command makes 30 ready worlds (canyon, reef, volcano, wave, galaxies), eight kinds of clouds and an open ocean under a volumetric sky. They take 0.3-4 s a frame, so the deck shows a finished take:
 
 ```sh
 node ../motion-film/scripts/effect_clip.mjs list                                      # from this skill's folder; needs node playwright and ffmpeg
 node ../motion-film/scripts/effect_clip.mjs 55 --out /abs/show/clips/silk.mp4 --seconds 4
+node ../motion-film/scripts/effect_clip.mjs world:canyon --out /abs/show/clips/canyon.mp4 --seconds 6 --params '{"slide":[0,20]}'
+node ../motion-film/scripts/effect_clip.mjs cloud:sea --shot dawn --out /abs/show/clips/sea.mp4 --params '{"move":[0,0,2]}'
+node ../motion-film/scripts/effect_clip.mjs ocean --shot sunset --out /abs/show/clips/ocean.mp4 --params '{"forward":4}'
 ffmpeg -i silk.mp4 -c:v libx264 -crf 19 -g 15 -bf 0 -pix_fmt yuv420p -an silk-deck.mp4   # 6 -> 3 MB; sparks are heavier
 ```
 
@@ -52,6 +55,8 @@ export const reveal = { id: 'reveal', enter: 'fade', night: true, look: PLAIN, b
   build({ title, rise }) { const clip = createClip(silk), head = title('...'); return { ...pictureScene(clip.texture), settle: clip.settle, update(s, dt) { clip.at(s.t, dt); rise(head, s.at(1)); } }; } };
 ```
 
+- `--perf 1` forecasts the time and writes nothing, `--draft 1` makes a small quick take for the rehearsal. Parameters, shots and names: `../motion-film/reference/EFFECTS.md`, `list`. Worlds loop every 3 s; a landscape needs `slide`, or it looks like a photograph.
+- Live they cost the deck nothing but a video. For something the camera walks through or stands in, build the world: `procedural-worlds.md`, `tide-world.js`.
 - Return `settle`: thumbnails, `shoot.py` and `film.py` wait for the exact frame through it. Pass `dt`: live, the video plays by itself; on a jump the frame is looked up.
 - The beat lasts as long as the clip. Its last frame stays, so end on a composition that can hold a caption.
 - It is a whole shot with its own light and camera. One or two per show; not an object inside a room.

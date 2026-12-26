@@ -12,7 +12,7 @@ ffmpeg -framerate 24 -i shot/lens-%03d.jpg -c:v libx264 -crf 17 -pix_fmt yuv420p
 
 The starting pose should forecast the crossing. Stage a visible event at middle distance that only this camera can reveal. Here the opening iris uncovers a moving astronomical instrument and the camera passes between the real leaves. Change environment, motion and material for a new subject. Check fine engraving, specular highlights, occlusion, depth of field and denoiser flicker at final viewing size.
 
-In a show built on the engine a clip is a scene: `createClip` and `pictureScene`, [light and air](light-and-air.md#an-effect-as-a-clip), which also has 24 ready effects. The rest of this page is for a page without the engine.
+In a show built on the engine a clip is a scene: `createClip` and `pictureScene`, [light and air](light-and-air.md#an-effect-as-a-clip), which also has 24 ready effects, 30 worlds, clouds and an ocean. The rest of this page is for a page without the engine.
 
 For a single-file deliverable embed the encoded MP4 in a data URL. The tested [baked-take player](../assets/baked-take.js) exposes the underlying video element for native playback, canvas compositing and capture:
 

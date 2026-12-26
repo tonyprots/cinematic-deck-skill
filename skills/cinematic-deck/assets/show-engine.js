@@ -26,6 +26,7 @@ const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), step = (a, b, x)
 
 export function createShow({ canvas, scenes, notes = {}, colors, tones, fonts, look: common = {}, sound = null, maxW = 1920, maxCanvas = 2880, shadows = THREE.VSMShadowMap, store = 'show-quality', hold = 3 }) {
   const Q = new URLSearchParams(location.search), headless = Q.has('headless'), listeners = {}, emit = n => (listeners[n] || []).forEach(f => f());
+  if (headless && +Q.get('still')) maxW = maxCanvas = Math.min(4096, +Q.get('still')); // still.py: a poster larger than the live picture
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); renderer.setPixelRatio(1); renderer.shadowMap.enabled = true; const soft = shadows === 'soft'; renderer.shadowMap.type = soft ? THREE.BasicShadowMap : shadows; if (soft) installSoftShadow(THREE); // sharp at the foot, softer with distance: soft-shadow.js
   const look = createLook(renderer), SEAMS = makeSeams(colors), used = new Set(scenes.slice(1).map(d => d.enter || 'fade')); used.add('fade'); // fade serves reduced motion
   for (const d of scenes) if (d.enter && !SEAMS[d.enter]) throw new Error(`${d.id}: no transition "${d.enter}"`);

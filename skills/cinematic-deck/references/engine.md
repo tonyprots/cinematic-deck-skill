@@ -113,6 +113,21 @@ DECK=/abs/dist/index.html ./deck-checks/slot.sh python -I film.py /abs/film.mp4 
 
 Draws every frame at its exact moment, so the film is smooth even on a busy computer: 1920 × 1080, 60 frames a second, silent, 17-25 frames drawn a second. `--hold` sets the default pause at a click. A beat’s `hold` overrides it. `--from` and `--to` choose scenes. `--size` requests even pixel dimensions. The encoder rejects a canvas of a different size before writing. For 4K set `maxCanvas: 3840` in the export build and increase `maxW` too if the 3D layer needs 4K detail. Check the actual encoded dimensions. Watch it once: this is also the fastest way to judge the rhythm of the whole show.
 
+## A poster frame
+
+```sh
+DECK=/abs/dist/index.html python -I still.py mars:0:3.6 /abs/cover.png --size 2560x1280 --lens 0.014 --no-captions   # in scripts/
+```
+
+One picture for a cover, a poster or a link preview, drawn in 64-192 passes from the finished build. The live show stays as it is. In every pass a lamp stands for one direction of `scene.environment` and casts a shadow, the sun and the lamps move within their real size, and the lens shifts. What it adds: darkness under and between things, shadows that soften with distance, real depth of field, clean edges. What stays: composition, materials and overall tone. 10-30 seconds on an Apple M1, up to a minute the first time.
+
+- Look first: `--plain` gives the live frame, `--passes 64` a draft. Below 128 passes separate copies of a shadow can show on a plain wall. Use 192 for the final.
+- `--lens` 0.01-0.02 for people and machines, more for small things on a table. `--focus` is the distance that stays sharp. Without it the point at which the main lamp looks is sharp.
+- `--sky` makes the light of the surroundings stronger, `--area` widens the place with these shadows. Large walls, floors and hills receive them and cast none, otherwise a closed room would go black.
+- The surroundings are taken only from `envFrom()`. Read `surroundings` in the output: if it says "not taken", only edges, lamps and the lens have improved.
+- More passes do not save a weak frame. A stop of the show is often a poor cover. Add a scene to a copy of the project: the most detailed model, a camera below its middle, the sun low behind it, small stones or things in the foreground, an empty quarter for the title. Then check the result at 400 pixels wide.
+- GitHub shows an animated WebP in a README: it is several times cleaner than a GIF of the same weight. Compress every frame separately with `cwebp` and join them with `webpmux`; `img2webp` stores differences between frames and leaves squares in a smooth sky.
+
 ## Before a showing
 
 Run [check.py --stage](../scripts/deck-checks/README.md) before the showing. Review the pictures as well as the verdict. Run the separate [release step](finishing.md#the-public-copy) when preparing audience files.
