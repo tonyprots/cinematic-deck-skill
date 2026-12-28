@@ -62,7 +62,8 @@ def build(browser, jobs):
     identities = {source: fingerprint(source) for source, _ in jobs.values()}
     copies = {}
     for audience, (source, _) in jobs.items():
-        copy = public.read_copy(browser, source, audience, capture=True)
+        copy = public.read_copy(browser, source, audience, capture=True,
+                                notes_required=len(jobs) == 2 or audience == 'public')
         if audience == 'public' and copy.notes != {}:
             sys.exit('the public show must return {} from test.notes()')
         if copy.log['errors'] or copy.log['requests']:
@@ -79,7 +80,8 @@ def build(browser, jobs):
     for audience, (source, out) in jobs.items():
         data = render(copies[audience], identities[source], audience)
         out.write_text(data, 'utf8')
-        print(f'{audience} spare: {data.count("<section ")} stops, {out.stat().st_size / 1048576:.1f} MB')
+        inside = 'notes inside: do not send this file out' if '<aside>' in data else 'no notes'
+        print(f'{audience} spare: {data.count("<section ")} stops, {out.stat().st_size / 1048576:.1f} MB, {inside}')
 
 
 def main():

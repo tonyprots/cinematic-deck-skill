@@ -16,12 +16,13 @@ class Copy(NamedTuple):
     meta: tuple = ()
 
 
-def read_copy(browser, path, expected, *, capture=False):
+def read_copy(browser, path, expected, *, capture=False, notes_required=True):
     pg, log = D.open_deck(browser, test=True, dpr=1, path=path)
     audience, notes = pg.evaluate("[document.documentElement.dataset.audience, __deck.test.notes?.()]")
     if audience and audience != expected:
         sys.exit(f'expected the {expected} copy, got {audience}')
-    if not isinstance(notes, dict):
+    # A presenter spare can come from an older show without notes(). Comparing copies needs the complete map.
+    if not isinstance(notes, dict) and (notes_required or notes is not None):
         sys.exit(f'{expected} copy must expose __deck.test.notes() (an empty object if there are no notes)')
     meta = pg.evaluate("""[document.documentElement.lang || 'en', document.title,
         document.querySelector('link[rel=icon]')?.href || '',

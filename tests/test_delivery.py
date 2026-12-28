@@ -1,11 +1,14 @@
 """Delivery checks without Chromium. Set MODULES to a local node_modules for the starter test."""
+from contextlib import redirect_stdout
 import hashlib
+import io
 import os
 from pathlib import Path
 import runpy
 import subprocess
 import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -29,8 +32,8 @@ class Delivery(unittest.TestCase):
             jobs = {a: (root / f'{a}.html', root / f'spare-{a}.html') for a in ('presenter', 'public')}
             for source, _ in jobs.values():
                 source.write_text('clean')
-            def read(browser, source, audience, *, capture):
-                self.assertTrue(capture)
+            def read(browser, source, audience, *, capture, notes_required):
+                self.assertTrue(capture and notes_required)
                 if reason == 'rebuilt' and audience == 'public':
                     jobs['presenter'][0].write_text('different build')
                 copy = show({'a': ['Private note']} if audience == 'presenter' else {})
@@ -50,6 +53,39 @@ class Delivery(unittest.TestCase):
                 data = out.read_text()
                 self.assertEqual('Private note' in data, audience == 'presenter')
                 spare['verify'](data, spare['fingerprint'](source), audience)
+
+    def test_notes_may_be_missing_only_for_a_single_presenter_spare(self):
+        rows = [{'id': 'a', 'title': 'Title', 'beats': 2, 'next': [False, False]}]
+        def page(notes):
+            def evaluate(js, args=None):
+                if 'dataset.audience' in js: return [None, notes]
+                if 'document.title' in js: return ['en', 'Title', '', '']
+                if 'T.seek' in js: return {'says': [['One'], ['Two']], 'frames': [[0, 'AAAA'], [1, 'AAAA']]}
+                return [dict(e) for e in rows] if 'test.list()' in js else notes
+            return SimpleNamespace(evaluate=evaluate, close=lambda: None), {'errors': [], 'requests': []}
+        with tempfile.TemporaryDirectory() as folder:
+            source, other, out = (Path(folder) / f'{n}.html' for n in ('show', 'public', 'spare'))
+            source.write_text('show')
+            other.write_text('public')
+            def build(notes, jobs):
+                said = io.StringIO()
+                with patch.object(public.D, 'open_deck', side_effect=lambda *a, **k: page(notes)), redirect_stdout(said):
+                    spare['build'](None, jobs)
+                return said.getvalue(), out.read_text()
+            single = {'presenter': (source, out)}
+            said, data = build(None, single)
+            self.assertIn('no notes', said)
+            self.assertNotIn('<aside>', data)
+            # An empty scene or a gap in its list is not a note.
+            for notes in ({'a': None}, {'a': [None, '']}):
+                self.assertNotIn('<aside>', build(notes, single)[1])
+            said, data = build({'a': [None, 'Private note']}, single)
+            self.assertIn('do not send this file out', said)
+            self.assertIn('<aside>Private note</aside>', data)
+            for jobs in ({'public': (source, out)}, {**single, 'public': (other, Path(folder) / 'spare-public.html')}):
+                with self.assertRaises(SystemExit) as stop:
+                    build(None, jobs)
+                self.assertIn('must expose', str(stop.exception))
 
     def test_check_full_map_even_when_the_show_has_no_notes(self):
         clean = show({})

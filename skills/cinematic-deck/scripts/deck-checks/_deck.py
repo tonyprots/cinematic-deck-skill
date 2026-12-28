@@ -108,8 +108,8 @@ def words(pg, *, capture=False, notes=None):
         tdur: e.tdur || 0, holds: e.holds || [], enter: e.enterWith || null,
         click: e.click || [], next: e.next || [] }))""")
     for e in rows:
-        lines = notes.get(e['id'], []) if notes is not None else []
-        e['notes'] = [lines[b] if b < len(lines) else '' for b in range(e['beats'])] if notes is not None else None
+        lines = (notes or {}).get(e['id']) or []
+        e['notes'] = [(lines[b] if b < len(lines) else '') or '' for b in range(e['beats'])] if notes is not None else None
         result = pg.evaluate("""async ([id, beats, next, capture]) => {
             const T = __deck.test, says = [], frames = [], jpeg = """ + JPEG + """;
             for (let b = 0; b < beats; b++) {

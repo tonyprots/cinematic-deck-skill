@@ -94,7 +94,7 @@ The page loads with `?headless`, sets `window.ready = true` (or `window.bootErro
 | `trans(id, p, {left, starts, outgoingPast})` | Renders the transition into `id` at progress `p` ∈ [0, 1]. The incoming clock runs unless the seam is a match. Supply the outgoing scene's final beat age, absolute beat starts and previous-scene age respectively. |
 | `maxCanvas` | Maximum width of the 16∶9 frame in pixels. Screen checks assume 2880 for older builds. |
 | `boxes()` | Screen boxes of visible text blocks `{x, y, w, h, text}` for gaps and contrast. |
-| `notes()` | `{id: [note of every beat]}`, for the finishing checks. |
+| `notes()` | `{id: [note of every beat]}`, for the finishing checks. Only a presenter spare of an older show works without it. |
 | `perf(id, frames)` | Mean ms per frame. |
 | `renderer`, `scene(id)` | The `WebGLRenderer` and the built `THREE.Scene`, for `cost.py`. Without `scene`, pass `SCENE='<JS expression of id>'`. |
 | `warm()` | Runs the warm-up in test mode, for `shaders.py`. |
