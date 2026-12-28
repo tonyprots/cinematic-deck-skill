@@ -8,7 +8,7 @@ skill = Path(os.environ.get("SKILL_DIR", Path(__file__).resolve().parents[1] / "
 sys.path.insert(0, str(skill / "scripts"))
 sys.path.insert(0, str(skill / "scripts/deck-checks"))
 from _capture import frame, open_show
-from _deck import DECK, DRAW_FRAME, launch, open_deck, plan
+from _deck import DECK, DRAW_FRAME, launch, open_deck, plan, words
 
 icon = """() => {
   const url = document.querySelector('link[rel~=icon]')?.href || '';
@@ -91,6 +91,32 @@ def test_transition(browser):
     pg.close()
 
 
+def test_settle(browser):
+    pg, log = open_deck(browser, test=True, size=(480, 270), dpr=1)
+    frames = pg.evaluate("""async () => {
+      const { S, test: T } = __deck, calls = [];
+      for (const e of S.slice(0, 2)) e.inst.settle = async () => { calls.push(e.i); };
+      const check = async () => {
+        const before = T.scenesDrawn, waited = await T.settle();
+        return [waited, calls.splice(0).sort(), T.scenesDrawn > before];
+      };
+      T.seek(0); const clip = await check();
+      T.trans(1, .5); const both = await check();
+      T.seek(2); const plain = await check();
+      T.trans(2, .5); const outgoing = await check();
+      S[1].d.enter = S[2].d.enter = 'cut';
+      T.trans(1, 0); const cut = await check();
+      T.trans(2, 0); const end = await check();
+      return { clip, both, plain, outgoing, cut, end };
+    }""")
+    assert frames['clip'] == [True, [0], True], frames
+    assert frames['both'] == [True, [0, 1], True], frames
+    assert frames['outgoing'] == frames['cut'] == [True, [1], True], frames
+    assert frames['plain'] == frames['end'] == [False, [], False], frames
+    assert not log['errors'] and not log['requests'], log
+    pg.close()
+
+
 def test_reading(browser):
     pg = browser.new_page(viewport={"width": 960, "height": 540}, reduced_motion="reduce")
     pg.goto(DECK.as_uri())
@@ -118,13 +144,25 @@ def test_delivery(browser):
     pub, log = open_deck(browser, test=True, dpr=1, path=DECK.with_name('public.html'))
     assert pub.evaluate(icon) and pub.evaluate("__deck.test.notes()") == {}
     assert pub.evaluate("document.getElementById('show-licenses').content.textContent.includes('three.js authors')")
+    pub.evaluate("""() => {
+        const T = __deck.test, seek = T.seek;
+        window.visits = [];
+        T.seek = (id, b, t) => { visits.push([id, b]); return seek(id, b, t); };
+    }""")
+    scenes = words(pub, capture=True)
+    assert pub.evaluate('visits') == [[e['id'], i] for e in scenes for i in range(e['beats'])]
+    stops = [[e['id'], i] for e in scenes for i, jpeg in e['frames'] if jpeg]
+    assert len(stops) == 6
     assert not log['errors'] and not log['requests'], log
     pub.close()
     for audience in ('presenter', 'public'):
         pg = browser.new_page()
         pg.goto(DECK.with_name(f'spare-{audience}.html').as_uri())
         assert pg.evaluate(icon) and pg.locator('section').count() == 6
+        assert pg.evaluate("Array.from(document.querySelectorAll('section'), s => [s.dataset.scene, +s.dataset.beat])") == stops
         assert bool(pg.locator('aside').count()) == (audience == 'presenter')
+        if audience == 'presenter':
+            assert 'Let the door open' in pg.locator('section[data-scene=morning][data-beat="3"] aside').text_content()
         pg.close()
     print("audiences, notes, licences and icons OK")
 
@@ -136,6 +174,7 @@ if __name__ == "__main__":
             test_storyboard(browser)
             test_custom_capture(browser)
             test_transition(browser)
+            test_settle(browser)
             test_reading(browser)
             test_delivery(browser)
         finally:

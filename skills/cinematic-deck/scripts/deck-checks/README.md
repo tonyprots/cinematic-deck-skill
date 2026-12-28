@@ -74,6 +74,7 @@ Finishing checks. When and why: [finishing](../../references/finishing.md). Each
 ```sh
 STRICT=1 BEFORE=/abs/old.html OWN=desk ./slot.sh "$PY" -IB frozen.py /abs/sheet.jpg    # words, order, clicks, notes untouched; what looks different
 PUBLIC=/abs/public.html PRIVATE='name' ./slot.sh "$PY" -IB public.py        # DECK is the working copy: do its notes survive in the public file?
+PUBLIC=/abs/public.html ./slot.sh "$PY" -IB spare.py --release            # check both copies and write both spares in one run
 NOTES=1 ./slot.sh "$PY" -IB spare.py /abs/spare-presenter.html
 DECK=/abs/public.html NOTES=0 ./slot.sh "$PY" -IB spare.py /abs/spare-public.html
 DECK=/abs/public.html NOTES=0 "$PY" -IB spare.py --check /abs/spare-public.html

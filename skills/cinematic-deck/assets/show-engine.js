@@ -159,7 +159,7 @@ export function createShow({ canvas, scenes, notes = {}, colors, tones, fonts, l
   const find = id => { const k = typeof id === 'number' ? id : S.findIndex(e => e.d.id === id); if (!S[k]) throw new Error('no scene ' + id); return k; };
   // address: #id, #id-2 or a scene number
   const fromHash = () => { const h = decodeURIComponent(location.hash.slice(1)), m = h.match(/^(.*)-(\d+)$/), k = S.findIndex(e => e.d.id === h); if (k >= 0) return [k, 0]; if (/^\d+$/.test(h)) return [+h, 0]; const j = m ? S.findIndex(e => e.d.id === m[1]) : -1; return j >= 0 ? [j, +m[2]] : [0, 0]; };
-  let again = null;
+  let capture = null;
   const show = {
     S, thumbs, notes, next, back, jump, go, headless, sound, on(n, f) { (listeners[n] ||= []).push(f); },
     get cur() { return cur; }, get trans() { return trans; }, get quality() { return quality.level; }, get drawn() { return pace.drawn; }, get warmLog() { return warmLog; },
@@ -183,7 +183,13 @@ export function createShow({ canvas, scenes, notes = {}, colors, tones, fonts, l
       maxCanvas,
       renderer, look, scene: id => build(S[find(id)]).scene, warm: () => warm(() => {}, false), get scenesDrawn() { return seams.count; }, get size() { return [quality.set.w, quality.set.h]; },
       // after seek() or trans(): waits for the videos of the scene and draws again; false when there is nothing to wait for
-      async settle() { const w = S.filter(e => e.inst?.settle); if (!w.length) return false; await Promise.all(w.map(e => e.inst.settle())); again?.(); return true; },
+      async settle() {
+        const shot = capture, clips = shot?.scenes.filter(e => e.inst.settle);
+        if (!clips?.length) return false;
+        await Promise.all(clips.map(e => e.inst.settle()));
+        if (capture !== shot) return false;
+        shot.redraw(); return true;
+      },
       list: () => S.map(e => ({
         id: e.d.id, title: e.d.title, beats: e.d.beats.length, durs: e.d.beats.map(dur),
         starts: e.d.beats.map((_, b) => e.s.interval(b)), next: e.d.beats.map((_, b) => e.s.follows(b) || e.s.flows(b)),
@@ -191,16 +197,17 @@ export function createShow({ canvas, scenes, notes = {}, colors, tones, fonts, l
         enterWith: e.i ? e.d.enter || 'fade' : null, tdur: e.i ? SEAMS[e.d.enter || 'fade'].dur : 0,
       })),
       seek(id, b = 0, tb = 30, { early, past = 100, starts, follow = false } = {}) {
-        again = () => { pose(S[cur]); draw(); }; running = false; trans = null; cur = find(id);
+        running = false; trans = null; cur = find(id);
         const e = S[cur]; e.s.put(b, 0, starts); e.s.past = past;
+        capture = { scenes: [e], redraw() { pose(e); draw(); } };
         if (early != null && b) e.s.t = e.s.bs[b] = e.s.bs[b - 1] + early;
         if (follow) e.s.advance(tb); else e.s.t += tb;
         pose(e); draw(); return { id, b: e.s.beat };
       },
       trans(id, p, { left, starts, outgoingPast = 100 } = {}) {
-        again = () => { again = null; show.test.trans(id, p, { left, starts, outgoingPast }); };
-        running = false; const k = find(id); if (!k) return null;
+        running = false; const k = find(id); if (!k) { capture = null; return null; }
         const A = S[k - 1], B = S[k], T = SEAMS[B.d.enter || 'fade'], n = A.d.beats.length - 1, dt = T.hold ? 0 : p * T.dur;
+        capture = { scenes: T.dur ? [A, B] : [B], redraw: () => show.test.trans(id, p, { left, starts, outgoingPast }) };
         if (left == null) A.s.complete(n); else A.s.put(n, left + dt, starts);
         A.s.past = outgoingPast; pose(A);
         B.s.reset(); B.s.past = Math.min(100, left ?? 100); if (!T.hold) B.s.advance(dt, true); pose(B);

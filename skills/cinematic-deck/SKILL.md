@@ -15,7 +15,7 @@ Let the audience witness a change and infer the point. Keep the presenter in con
 | Improve an approved show | Save a baseline. Use the [graphics pass](references/graphics-pass.md) and [critical round](references/finishing.md) | Matched frames and a strict `frozen.py` comparison of words, notes, clicks, timing and order |
 | Diagnose stutter, heat or loading | Reproduce the exact moment. Use [playback speed](references/playback-speed.md) and compare like-for-like runs | The cause, the change and a repeat measurement at the same quality |
 | Make a cover, a poster or a link preview | An existing build and [a poster frame](references/engine.md#a-poster-frame) | The picture, compared with the live frame and viewed at 400 px |
-| Rehearse, prepare copies or export video | Start from the existing build. See [delivery](#delivery) | Only the requested files and checks relevant to them |
+| Rehearse, prepare copies or export video | Use the existing build for [rehearsal](#rehearsal), [delivery](#delivery) or [MP4](references/engine.md#a-film-of-the-show) | Only the requested files and checks relevant to them |
 
 Keep an existing project's engine and approved content unless the user asks for a change. A new WebGL show uses the starter. Open references only as their subjects come up.
 
@@ -23,7 +23,7 @@ Keep an existing project's engine and approved content unless the user asks for 
 
 For a new show, establish the audience, decision or discovery, deadline, running time and source material. For a business deck, use a few worlds, often one per act. Preserve chart values, units, signs and sources. Derive related numbers and visible quantities from one model. Mark where observation gives way to assumption or forecast.
 
-For an explicitly maximalist brief, compare contrasting treatments and budget the action with [the production guide](references/production-budget.md). If a reference matters, study its [score](references/the-last-boring-slide.md) and [shot breakdown](references/shot-breakdown.md). Develop original scenes for this brief.
+For an explicitly maximalist brief, compare contrasting treatments and budget the action with [the production guide](references/production-budget.md). Study the user's reference if supplied. For *The Last Boring Slide*, see its [score](references/the-last-boring-slide.md). Develop original scenes for this brief.
 
 Copy [the storyboard sheet](assets/storyboard.html). Write a card for every presenter stop with the words, source, sketch, action, clicks and transition. State **what the viewer should infer** and **what visible change proves it**. For a camera journey, sketch its middle too. A return to a familiar room works when something has changed there.
 
@@ -31,11 +31,11 @@ Show the sheet for approval before starting 3D, unless the user has already appr
 
 ## Build and test the hardest pair first
 
-1. Read [production lessons](references/production-lessons.md) before the first build. Run `scripts/new-show.sh <new-folder>` and follow [the engine guide](references/engine.md). Replace all example scenes, text, notes, title, language and icon. Use a single shared kit for the show.
+1. Run `scripts/new-show.sh <new-folder>` and follow [the engine guide](references/engine.md). Replace all example scenes, text, notes, title, language and icon. Use a single shared kit and check [brand names and logos](references/production-lessons.md#9-brand-and-naming) where relevant.
 2. Build the hardest scene and its outgoing seam at delivery resolution. Start with the closest view, finished lighting, materials and environment. Show what happens midway through the move. Keep the visible `scene.beat` number for review. Avoid bare primitives and placeholder studios even in previews.
 3. **Test the inference before expanding.** Use `shoot.py --no-captions` on the beginning, important intermediate poses and result. Give the numbered images to a fresh reviewer without the expected answer. Ask what changed, how much time seems to pass and what remains in the next shot. Compare their reading with the storyboard. If the intended mechanism is missing, change the action or framing before polishing. Exact labels and figures can remain in the text layer.
-4. Rehearse the pair in motion. Check the seam at 0, ¼, ½, ¾ and 1 and the first frame after it. Use one owner per seam and specify the object, screen position and motion carried across. Vary how long the presenter waits. Verify that navigation back restores the intended pose.
-5. Expand from the approved kit. Give parallel contributors only their scenes, the shared kit, acceptance criteria and an independent build. Review each contact sheet against the reference before showing it. Fix weak scenes or tell the owner which are withheld. After two rejections of the same idea, revisit the idea.
+4. Rehearse the pair live and verify that seeking reproduces the entrance. Check the seam at 0, ¼, ½, ¾ and 1 and the first frame after it. Use one owner per seam and specify the object, screen position and motion carried across. Vary how long the presenter waits. Verify that navigation back restores the intended pose.
+5. Expand from the approved kit. Give [parallel contributors](references/production-lessons.md#parallel-sub-sessions) only their scenes, the shared kit, acceptance criteria and an independent build. Review each contact sheet against the reference before showing it. Fix weak scenes or tell the owner which are withheld. After two rejections of the same idea, revisit the idea.
 
 ## Direct each scene
 
@@ -60,7 +60,9 @@ Run large studies in a browser and inspect only the functions you need. Use smal
 
 ## Rehearsal
 
-Use [the checks](scripts/deck-checks/README.md) from the first build. Before a showing check gaps of at least 8 px, contrast through changes of light, motion, seams, payloads and shader warm-up. Measure the live show alone with a cold cache at DPR 2. Investigate any program built on stage or tick over 50 ms. Record actual resolution and quality. Recheck on a quiet machine if load confounds the result.
+After each edit, rebuild the working copy (`node build.mjs` in the starter) and [check](scripts/deck-checks/README.md#individual-checks) the affected scenes and transitions in motion. Scan for embedded media before each merge and justify each hit. For capture problems see [tooling notes](references/production-lessons.md#capture-and-tooling-gotchas).
+
+Before a showing, run [`check.py --stage`](scripts/deck-checks/README.md#one-verdict). Check gaps of at least 8 px, contrast through changes of light, motion, seams, payloads and shader warm-up. Measure the live show alone with a cold cache at DPR 2. Investigate any program built on stage or tick over 50 ms. Record actual resolution and quality. Recheck on a quiet machine if load confounds the result.
 
 Verify a visible first advance, keyboard, touch, overview, notes, back, rapid clicks, last stop, autoplay with reduced motion, small screen, favicon, errors and offline operation. For sound, test gesture unlocking and mute. For the finished show run [one critical round](references/finishing.md) with the approved content frozen.
 
@@ -68,4 +70,4 @@ If asked to beat a reference, show both complete works in random order under bli
 
 ## Delivery
 
-Use [finishing](references/finishing.md) to build the copies. Keep speaker notes in their own module. Only the checked `public.html` and `spare-public.html` are audience copies. Keep working files, speaker backups and review data private. For [MP4](references/engine.md#a-film-of-the-show), verify duration, dimensions and the actual cuts in the exported video. State any skipped checks. External delivery requires the user's instruction.
+Prepare fresh copies from the final build using the starter's [`./release.sh`](references/finishing.md#one-command-before-handing-over). Keep speaker notes in their own module. Only the checked `public.html` and `spare-public.html` are audience copies. Keep working files, speaker backups and review data private. For MP4, verify duration, dimensions and the actual cuts in the exported video. State any skipped checks. External delivery requires the user's instruction.

@@ -54,7 +54,9 @@ The hall computer may have no WebGL, the projector may choke. Have a file that o
 
 ## One command before handing over
 
-Run the starter's `./release.sh` after every edit. It runs the checks from `tools/deck-checks/` in the project. Set `PY` to a Python executable with Playwright and its Chromium installed, or activate that environment. `CHECKS` can point at an updated checks directory. Only use the output after the command succeeds.
+After [rehearsal](../SKILL.md#rehearsal), run `./release.sh` in the starter project to build and check all four copies together. If the show changes, repeat the checks and rebuild the set before handover. Use only the output of a successful run.
+
+Set `PY` to a Python executable with Playwright and its Chromium installed, or activate that environment. `CHECKS` can override the project's `tools/deck-checks/` directory.
 
 | Who | Interactive | Spare |
 |---|---|---|

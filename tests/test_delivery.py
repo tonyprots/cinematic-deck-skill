@@ -13,17 +13,50 @@ from unittest.mock import patch
 ROOT = Path(os.environ.get('SKILL_DIR', Path(__file__).resolve().parents[1] / 'skills/cinematic-deck')).resolve()
 CHECKS = ROOT / 'scripts/deck-checks'
 with patch.dict(os.environ, DECK='unused.html'), patch.object(sys, 'path', list(sys.path)), patch.dict(sys.modules):
-    check = runpy.run_path(str(CHECKS / 'public.py'))['check']
+    spare = runpy.run_path(str(CHECKS / 'spare.py'))
+    public = spare['public']
+    check = public.check
 
 
 def show(notes):
-    return [{'id': 'a', 'title': 'Title', 'beats': 1, 'says': [['Hello']]}], notes, {'errors': [], 'requests': []}
+    return public.Copy([{'id': 'a', 'title': 'Title', 'beats': 1, 'says': [['Hello']]}], notes, {'errors': [], 'requests': []})
 
 
 class Delivery(unittest.TestCase):
+    def test_release_checks_both_inputs_before_writing_either_spare(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            jobs = {a: (root / f'{a}.html', root / f'spare-{a}.html') for a in ('presenter', 'public')}
+            for source, _ in jobs.values():
+                source.write_text('clean')
+            def read(browser, source, audience, *, capture):
+                self.assertTrue(capture)
+                if reason == 'rebuilt' and audience == 'public':
+                    jobs['presenter'][0].write_text('different build')
+                copy = show({'a': ['Private note']} if audience == 'presenter' else {})
+                copy.scenes[0].update(frames=[[0, 'AAAA']], notes=['Private note'])
+                return copy._replace(meta=('en', 'Title', '', ''))
+            for reason in ('private word', 'rebuilt', 'ok'):
+                private = 'clean' if reason == 'private word' else ''
+                with patch.object(public, 'read_copy', side_effect=read) as mock, patch.dict(os.environ, PRIVATE=private):
+                    if reason == 'ok':
+                        spare['build'](None, jobs)
+                    else:
+                        with self.assertRaises(SystemExit):
+                            spare['build'](None, jobs)
+                        self.assertFalse(any(out.exists() for _, out in jobs.values()))
+                    self.assertEqual(mock.call_count, 2)
+            for audience, (source, out) in jobs.items():
+                data = out.read_text()
+                self.assertEqual('Private note' in data, audience == 'presenter')
+                spare['verify'](data, spare['fingerprint'](source), audience)
+
     def test_check_full_map_even_when_the_show_has_no_notes(self):
         clean = show({})
         self.assertFalse(check(clean, clean, ''))
+        different = show({})
+        different.scenes[0]['next'] = [True]
+        self.assertTrue(check(clean, different, ''))
         phrase = 'Please omit this detail today'
         for stale in ({'removed': [phrase]}, {'a': ['', phrase]}):
             self.assertTrue(check(clean, show(stale), ''))
@@ -53,7 +86,7 @@ class Delivery(unittest.TestCase):
             env.pop('CHECKS', None)
             subprocess.run(['bash', ROOT / 'scripts/new-show.sh', project], env=env, check=True)
             (project / 'src/notes.js').write_text("export const NOTES = {old:['Speaker-only marker']};")
-            # Substitute the browser process only. Keep both real esbuild runs and check the handoff order.
+            # Keep both real builds. A single browser process receives both sources.
             runner = project / 'fake python'
             runner.write_text("""#!/bin/bash
 printf '%s %s %s %s\\n' "${2##*/}" "${DECK##*/}" "${PUBLIC##*/}" "${3##*/}" >> calls
@@ -61,9 +94,7 @@ printf '%s %s %s %s\\n' "${2##*/}" "${DECK##*/}" "${PUBLIC##*/}" "${3##*/}" >> c
             runner.chmod(0o755)
             subprocess.run([project / 'release.sh'], env=dict(env, PY=str(runner)), check=True)
             self.assertEqual([line.split() for line in (project / 'calls').read_text().splitlines()], [
-                ['public.py', 'index.html', 'public.html'],
-                ['spare.py', 'index.html', 'spare-presenter.html'],
-                ['spare.py', 'public.html', 'spare-public.html'],
+                ['spare.py', 'index.html', 'public.html', '--release'],
             ])
             for name in ('index', 'public'):
                 text = (project / f'dist/{name}.html').read_text()

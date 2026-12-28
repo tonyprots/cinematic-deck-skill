@@ -89,16 +89,47 @@ def check_canvas(requested, actual):
                          'Choose a smaller --size or increase maxCanvas in the show and rebuild.')
 
 
-def words(pg):
-    """What the audience reads and what the presenter does: per scene its id, title, clicks, and the texts and the note of every beat."""
-    return pg.evaluate("""() => { const T = __deck.test, N = T.notes ? T.notes() : null; return T.list().map(e => ({ id: e.id, title: e.title, beats: e.beats, durs: e.durs, starts: e.starts || [], tdur: e.tdur || 0, holds: e.holds || [], enter: e.enterWith || null, click: e.click || [], next: e.next || [],
-      says: Array.from({ length: e.beats }, (_, b) => { T.seek(e.id, b, 30); return T.boxes().map(x => x.text); }), notes: N ? Array.from({ length: e.beats }, (_, b) => (N[e.id] || [])[b] || '') : null })); }""")
+# Read the current frame before yielding control to the browser. The canvas may clear on the next tick.
+JPEG = """async (T, w, q) => {
+    await T.settle?.();
+    const s = document.getElementById('stage'), c = document.createElement('canvas'), g = c.getContext('2d');
+    c.width = w; c.height = Math.round(w * s.height / s.width);
+    g.imageSmoothingQuality = 'high'; g.drawImage(s, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', q).split(',')[1];
+}"""
+
+
+def words(pg, *, capture=False, notes=None):
+    """Read each beat once. Optionally collect JPEGs at stops, one scene per browser message."""
+    if notes is None:
+        notes = pg.evaluate("__deck.test.notes?.()")
+    rows = pg.evaluate("""() => __deck.test.list().map(e => ({
+        id: e.id, title: e.title, beats: e.beats, durs: e.durs, starts: e.starts || [],
+        tdur: e.tdur || 0, holds: e.holds || [], enter: e.enterWith || null,
+        click: e.click || [], next: e.next || [] }))""")
+    for e in rows:
+        lines = notes.get(e['id'], []) if notes is not None else []
+        e['notes'] = [lines[b] if b < len(lines) else '' for b in range(e['beats'])] if notes is not None else None
+        result = pg.evaluate("""async ([id, beats, next, capture]) => {
+            const T = __deck.test, says = [], frames = [], jpeg = """ + JPEG + """;
+            for (let b = 0; b < beats; b++) {
+                T.seek(id, b, 30);
+                says.push(T.boxes().map(x => x.text));
+                if (capture && (b === beats - 1 || !next[b])) frames.push([b, await jpeg(T, 1920, 0.86)]);
+            }
+            return capture ? {says, frames} : {says};
+        }""", [e['id'], e['beats'], e['next'], capture])
+        e.update(result)
+    return rows
 
 
 def still(pg, sid, beat, size=1920, q=0.86):
     """The settled picture of a beat as JPEG bytes."""
-    return base64.b64decode(pg.evaluate("""async ([id, b, w, q]) => { __deck.test.seek(id, b, 30); await __deck.test.settle?.(); const s = document.getElementById('stage'), c = document.createElement('canvas'), g = c.getContext('2d');
-      c.width = w; c.height = Math.round(w * s.height / s.width); g.imageSmoothingQuality = 'high'; g.drawImage(s, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', q); }""", [sid, beat, size, q]).split(',', 1)[1])
+    return base64.b64decode(pg.evaluate("""([id, b, w, q]) => {
+        const T = __deck.test, jpeg = """ + JPEG + """;
+        T.seek(id, b, 30);
+        return jpeg(T, w, q);
+    }""", [sid, beat, size, q]))
 
 
 def plain(s):

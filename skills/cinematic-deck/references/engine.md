@@ -1,13 +1,13 @@
 # The show engine and the starter project
 
-Use the starter for a new WebGL show after the storyboard. Preserve a working engine when editing an existing show. Run the first command from the skill folder. Node 18+ and npm are required. For the release checks set PY to a Python executable with Playwright, Chromium and Pillow.
+Use the starter for a new WebGL show after the storyboard. Preserve a working engine when editing an existing show. Run from the skill folder with Node 18+ and npm. Rehearsal checks use Python with Playwright, Chromium and Pillow.
 
 ```sh
 scripts/new-show.sh /abs/path/show            # copies the starter and the engine, installs three and esbuild, builds dist/index.html
 # Offline alternative to the line above: MODULES=/abs/node_modules scripts/new-show.sh /abs/path/show
-cd /abs/path/show
-./release.sh                                  # working and audience files plus one spare for each
 ```
+
+After editing the show, run `node build.mjs` in the project folder. Use the [individual checks](../scripts/deck-checks/README.md#individual-checks) on `dist/index.html` for the affected scenes and transitions.
 
 | File | What to do with it |
 |---|---|
@@ -130,6 +130,6 @@ One picture for a cover, a poster or a link preview, drawn in 64-192 passes from
 
 ## Before a showing
 
-Run [check.py --stage](../scripts/deck-checks/README.md) before the showing. Review the pictures as well as the verdict. Run the separate [release step](finishing.md#the-public-copy) when preparing audience files.
+Run [check.py --stage](../scripts/deck-checks/README.md#one-verdict) before the showing. Review the pictures as well as the verdict. Run the separate [release step](finishing.md#one-command-before-handing-over) when preparing copies for handover.
 
 If a scene is slower than its neighbours, shading of the whole frame is usually the cause, not triangles: fewer point lights, a cheaper recipe on the largest surface, `aoFade` and `dof` off where nobody sees them.

@@ -4,34 +4,45 @@ Compare the two running shows and scan the public file. A show without speaker n
 """
 import html, os, re, sys
 from pathlib import Path
+from typing import NamedTuple
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _deck as D
 
 
-def read_copy(browser, path, expected):
+class Copy(NamedTuple):
+    scenes: list
+    notes: dict
+    log: dict
+    meta: tuple = ()
+
+
+def read_copy(browser, path, expected, *, capture=False):
     pg, log = D.open_deck(browser, test=True, dpr=1, path=path)
     audience, notes = pg.evaluate("[document.documentElement.dataset.audience, __deck.test.notes?.()]")
     if audience and audience != expected:
         sys.exit(f'expected the {expected} copy, got {audience}')
     if not isinstance(notes, dict):
         sys.exit(f'{expected} copy must expose __deck.test.notes() (an empty object if there are no notes)')
-    scenes = D.words(pg)
+    meta = pg.evaluate("""[document.documentElement.lang || 'en', document.title,
+        document.querySelector('link[rel=icon]')?.href || '',
+        document.getElementById('show-licenses')?.content.textContent || '']""") if capture else ()
+    scenes = D.words(pg, capture=capture, notes=notes)
     pg.close()
     if not scenes:
         sys.exit(f'no scenes in the {expected} copy')
-    return scenes, notes, log
+    return Copy(scenes, notes, log, tuple(meta))
 
 
 def check(work, pub, raw, private=''):
-    scenes, notes, _ = work
-    other, public_notes, log = pub
+    scenes, notes = work.scenes, work.notes
+    other, public_notes, log = pub.scenes, pub.notes, pub.log
     errors = []
     # Inspect the complete map. Projecting it onto list() loses deleted scenes and trailing beats.
     if public_notes:
         errors.append('the public copy must return {} from test.notes()')
-    shown = lambda rows: [(e['id'], e['title'], e['beats'], e['says']) for e in rows]
+    shown = lambda rows: [(e['id'], e['title'], e['beats'], e.get('next', []), e['says']) for e in rows]
     if shown(scenes) != shown(other):
-        errors.append('scenes, order or captions differ')
+        errors.append('scenes, order, stops or captions differ')
     raw = re.sub(r'data:[\w/+.-]+;base64,[A-Za-z0-9+/=]+', ' ', raw)
     text = re.sub(r'\\u(?:\{([\da-fA-F]{1,6})\}|([\da-fA-F]{4}))|\\x([\da-fA-F]{2})',
                   lambda m: chr(min(int(m[1] or m[2] or m[3], 16), 0x10FFFF)), raw)
@@ -83,7 +94,7 @@ def main():
     errors = check(work, pub, public.read_text('utf8'), os.environ.get('PRIVATE', ''))
     for error in errors:
         print('  !', error)
-    D.tail(pub[2])
+    D.tail(pub.log)
     return int(bool(errors))
 
 
