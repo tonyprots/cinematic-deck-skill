@@ -144,6 +144,17 @@ npx skills add tonyprots/cinematic-deck-skill --skill cinematic-deck
 
 ### Claude Code
 
+As a plugin:
+
+```text
+/plugin marketplace add tonyprots/cinematic-deck-skill
+/plugin install cinematic-deck@tonyprots-cinematic-deck
+```
+
+If you already have it as `cinematic-deck@tonyprots`, see [Plugin installed before 1.6.1](#plugin-installed-before-161).
+
+Or as a copied folder:
+
 ```bash
 git clone --depth 1 https://github.com/tonyprots/cinematic-deck-skill /tmp/cinematic-deck-skill
 cp -R /tmp/cinematic-deck-skill/skills/cinematic-deck ~/.claude/skills/
@@ -174,7 +185,7 @@ skill was installed:
 |---|---|
 | skills CLI, in a project | `npx skills update cinematic-deck -p -y` from the project folder |
 | skills CLI, for all projects | `npx skills update cinematic-deck -g -y` |
-| Claude Code plugin | `claude plugin update cinematic-deck@tonyprots`, then restart |
+| Claude Code plugin | `claude plugin update cinematic-deck@tonyprots-cinematic-deck`, then restart |
 | a clone of this repository | `git pull --ff-only` in the clone |
 | `cp -R`, as shown above | delete `/tmp/cinematic-deck-skill` and repeat the two commands |
 
@@ -184,6 +195,33 @@ skill was installed:
 - GitHub is asked at most once a week, for the number of the latest release. Nothing about your shows is sent.
   To turn the check off, set `CINEMATIC_DECK_NO_UPDATE_CHECK=1`.
 - Versions before 1.6.0 cannot check for themselves: update them once by hand with the same commands.
+
+### Plugin installed before 1.6.1
+
+Before 1.6.1 the plugin marketplace of this repository was called `tonyprots`, and so were the marketplaces of
+[html-deck](https://github.com/tonyprots/html-deck-skill) and [transcriber](https://github.com/tonyprots/transcriber-skill).
+Claude Code does not accept two marketplaces with the same name, so only one of the three plugins could be installed.
+Now each marketplace has its own name.
+
+You do not need to reinstall. The plugin stays in your list as `cinematic-deck@tonyprots`, and the other two install
+next to it. The old command still updates it:
+
+```bash
+claude plugin update cinematic-deck@tonyprots
+```
+
+Commands with the new name do not work on such an install. To switch, remove the old marketplace, which also
+uninstalls the plugin, and install again:
+
+```bash
+claude plugin marketplace remove tonyprots
+claude plugin marketplace add tonyprots/cinematic-deck-skill
+claude plugin install cinematic-deck@tonyprots-cinematic-deck
+```
+
+If you carry `settings.json` over to another computer, replace the old name in it: the key `tonyprots` with
+`tonyprots-cinematic-deck` in `extraKnownMarketplaces`, and `cinematic-deck@tonyprots` with
+`cinematic-deck@tonyprots-cinematic-deck` in `enabledPlugins`. The plugin does not install there under the old name.
 
 ## What's inside
 

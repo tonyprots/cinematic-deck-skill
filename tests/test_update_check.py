@@ -84,8 +84,10 @@ class UpdateCheck(unittest.TestCase):
     def test_command_follows_install(self):
         home = self.tmp / "home"
         lock = json.dumps({"skills": {"cinematic-deck": {}}})
-        plugin = self.make(home / ".claude/plugins/cache/tonyprots/cinematic-deck/1.9.0/skills/cinematic-deck")
-        self.assertEqual(uc.how(plugin, home), "claude plugin update cinematic-deck@tonyprots")
+        plugin = self.make(home / ".claude/plugins/cache/tonyprots-cinematic-deck/cinematic-deck/1.9.0/skills/cinematic-deck")
+        self.assertEqual(uc.how(plugin, home), "claude plugin update cinematic-deck@tonyprots-cinematic-deck")
+        before = self.make(home / ".claude/plugins/cache/tonyprots/cinematic-deck/1.9.0/skills/cinematic-deck")
+        self.assertEqual(uc.how(before, home), "claude plugin update cinematic-deck@tonyprots", "installed before 1.6.1")
         project = self.tmp / "my project"
         local = self.make(project / ".agents/skills/cinematic-deck")
         self.assertIsNone(uc.how(local, home))
@@ -109,7 +111,15 @@ class UpdateCheck(unittest.TestCase):
         plugin = uc.read_json(ROOT / ".claude-plugin/plugin.json")
         market = uc.read_json(ROOT / ".claude-plugin/marketplace.json")
         self.assertEqual({version}, {plugin["version"], market["metadata"]["version"], *(p["version"] for p in market["plugins"])})
-        self.assertEqual((plugin["name"], market["name"]), (uc.NAME, "tonyprots"))
+
+    def test_marketplace_has_its_own_name(self):
+        """With a shared name Claude Code adds only one of the three marketplaces."""
+        plugin = uc.read_json(ROOT / ".claude-plugin/plugin.json")["name"]
+        market = uc.read_json(ROOT / ".claude-plugin/marketplace.json")["name"]
+        self.assertEqual((plugin, market), (uc.NAME, "tonyprots-cinematic-deck"))
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        for command in ("/plugin install", "claude plugin install", "claude plugin update"):
+            self.assertIn(f"{command} {plugin}@{market}", readme)
 
 
 if __name__ == "__main__":
