@@ -1,12 +1,13 @@
-# Beams, halo, soft shadows, water, a clip inside the show
+# Beams, halo, soft shadows, weather, water, a clip inside the show
 
-Open when a scene is about light, when shadows look equally pasted on, or when the brief wants an explosion, silk, sparks or a sheet of clear water. Everything is wired into the engine and costs nothing until a scene asks for it.
+Open when a scene is about light, when shadows look equally pasted on, when it should rain, snow or blow sand, or when the brief wants an explosion, silk, sparks or a sheet of clear water. Everything is wired into the engine and costs nothing until a scene asks for it.
 
 | Need | How | Price, M1, 1920 x 1080 |
 |---|---|---|
 | light seen in the air of a dark room | `look: { air: 1 }` and `light` returned by `build()` | +4 ms a frame |
 | a lamp that glows like on film | `look: { halo: 0.5 }` | +1.5 ms |
 | shadows sharp at the foot, soft far away | `shadows: 'soft'` in `SHOW` | 20 ms a frame against 16 |
+| rain, snow, blown sand, a storm on its way | `weather.js` in the scene | under 1 ms, 2-6 draw calls |
 | an effect nobody can compute live | a clip through `picture.js` | as a video: next to nothing |
 | clear shallow water | `clear-water.js` through `picture.js` | 23 ms; about 35 on a canvas 2880 wide |
 
@@ -35,6 +36,25 @@ export const evening = { id: 'evening', look: { air: 1, halo: 0.5 }, beats: [{ d
 - Meshes added after `build()` need `castFront(mesh)`, or a bright crescent appears at the foot.
 - Thin twigs far from the surface may show faint streaks: a smaller angle.
 - Written for three r186 and throws on a release whose shader differs. Do not take `installPCSS` from scenewright: its anchors are gone in r186.
+
+## Rain, snow, blown sand
+
+```js
+import { weather, stormFront, speedOf } from '../../engine/weather.js';
+const sky = weather(scene, { kind: 'rain', wind: [2.4, 0.6], lamps: [street], tone: '#26303D', roofs: [{ min: [-0.4, -2.4], max: [3, -0.8], top: 2.5, open: true }] });
+return { scene, camera, update(s) { sky.set(s.t, { amount: smooth(s.at(1) / 3.5) }); } };
+```
+
+- Metres and m/s. `amount` 0-1 adds drops one by one, so rain can begin and stop on a click; `density` 0.3 is a drizzle, 2 a downpour. Wind along the frame reads better than wind towards the lens.
+- Night: `tone` is the colour of a drop away from every lamp, so give it the dark blue of the scene, or the rain glows by itself. `lamps` are the point and spot lights of the scene; drops shine around them, most of all when the lamp is behind the rain. By day leave both out.
+- `roofs` keep a place dry and are wet on top. `open: true` for an awning: slanted rain gets in at the edge. A closed room (rain seen through a door) is a box that also covers the camera. A house is a box with `splash: false`. Without them it rains through the ceiling.
+- Nothing gets wet or white by itself: dark ground with `look: { refl: 0.3-0.6 }` or `mirrorFloor` for wet asphalt, rounded slabs of `make('snow')` on roofs and sills.
+- `mist` is haze over wet ground, drifting snow or dust. `splash: 0` over water or grass.
+- A camera faster than about 3 m/s needs `ride: speedOf(t => path(t), s.t)`, or drops fall straight down past the windscreen. `lens: 0.7` puts drops on the glass; it is off because they sit on captions too: for a shot without text.
+- The storm on its way: `front = stormFront(scene, { kind: 'sand', from: [0, -1] })`, then `front.set(s.t, { away, power })` with `away` falling from 180 to 25. `camera.far` above `away + reach` (220). Bring `scene.fog`, the background, the sun and `amount` to the colour of the storm as it arrives, and fade `power`. The light under the title changes too: in our trial an accent word fell to 1.6:1 once the sand came. Run `contrast.py` on both ends.
+- `dyn.py` reports falling drops and flakes as `flicker`. Compare with a build where `sky.root.visible = false`: what is left there is a real fault.
+- Build it after `mergeStatic`. Not with `still: true`: 10 frames a second. A scene at rest gets 30, which the length of a streak allows for. After five minutes without a key the show sleeps and the rain stops in the air: open with `?sleep=1800` for a long talk over one picture.
+- Two scenes of a `match` or `melt` in the same rain need one clock ([motion through a seam](engine.md#transitions)), or every drop jumps.
 
 ## An effect as a clip
 

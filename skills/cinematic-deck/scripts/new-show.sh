@@ -11,7 +11,7 @@ cp -R "$S/assets/starter" "$T"
 T="$(cd "$T" && pwd)"
 mkdir -p "$T/engine" "$T/tools/deck-checks"
 cp "$S/assets"/show-*.js "$T/engine/"
-for f in smooth-show floor-reflection scene-light surfaces hardware sculpt figure wardrobe scene-sound air soft-shadow clear-water picture; do cp "$S/assets/$f.js" "$T/engine/"; done
+for f in smooth-show floor-reflection scene-light surfaces hardware sculpt figure wardrobe scene-sound air soft-shadow weather see-through clear-water picture; do cp "$S/assets/$f.js" "$T/engine/"; done
 cp -R "$S/licenses" "$T/licenses"
 cp "$S/scripts/deck-checks"/{_deck.py,slot.sh,public.py,spare.py} "$T/tools/deck-checks/"
 chmod +x "$T/release.sh" "$T/tools/deck-checks/slot.sh"

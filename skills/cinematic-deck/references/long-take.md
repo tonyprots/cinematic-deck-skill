@@ -60,6 +60,30 @@ The first plate, bolts, boot prints, flags and lander share world coordinates. T
 
 Adapt the separation between camera, mechanism and decision to the subject. A house could be the unit in a talk about island settlement, a gathering of pages in a printing lecture. Calculate the depicted result and its label from the same data.
 
+## When something stands in the way
+
+A front hides the rooms, a column crosses the hero, a shelf is about to hit the lens. `see-through.js` dissolves the obstacle in a fine grain. Unlike a transparent material it needs no sorting, keeps depth, corner shading and blur correct, and never shows its own back faces.
+
+```js
+import { seeThrough } from '../../engine/see-through.js';
+mergeStatic(front); const wall = seeThrough(front, { sweep: [1, 0, 0] });             // melts from left to right
+mergeStatic(row); const columns = seeThrough(row, { window: [0.62, 1.12] });          // half width and half height around the subject, metres
+mergeStatic(shelf); const books = seeThrough(shelf, { near: [0.45, 1.5] });           // gone at 0.45 m from the lens, whole at 1.5 m
+// in update(s), after aim(camera, ...)
+wall.set({ keep: 1 - glide(s.at(1) / 3.2), t: s.t });
+columns.set({ camera, at: [x, 0.92, z], open: smooth(s.at(1) / 0.9), t: s.t });       // at: the middle of the subject
+books.set({ camera, t: s.t });
+```
+
+- Use it for a cutaway, a follow through a crowd of objects or a camera path through a shelf. When a subject passes behind a column for a moment, leave the column whole: the parallax is worth more. Finish what is behind a front first, with floor, ceiling and light.
+- Call `seeThrough` after `mergeStatic`, `set` after the camera is placed. Every object gets its own copy of its material; to animate the material, take the copy from `wall.materials.get(original)`.
+- `sweep` measures the things once, at the start: only for things that stand still. `window` and `near` follow moving ones. Options combine.
+- `shadow: 'stays'` (default) keeps the light of the scene unchanged while the obstacle melts. `'goes'` takes the shadow away with `keep`; a half-gone shadow is grainy with `shadows: 'soft'`, so pass through it in motion.
+- `t` moves the grain and hides it while something changes. For an object that stays half gone through a long stop leave `t` out, or the grain boils. A half-gone object also reads as "planned" or "removed": say in words which.
+- Keep text off a melting object and off the path of whole ones. Two scenes of a `match` or `melt` need one clock.
+- Glass inside the object fades by opacity. A custom shader needs `#include <project_vertex>`; without it the module stops with an error.
+- Price: 0-0.9 ms a frame on an M1 at 2880 x 1620. A fully gone object is not drawn, unless its shadow stays.
+
 ## Diagnose a pullback that cancels growth
 
 At constant field of view, projected object width is proportional to world width divided by camera depth. Double both and the object holds its size in frame. A related failure occurs when the previous landmark has already become a speck before the next one becomes recognisable. Extending either interval adds duration without a new experience for the eye.

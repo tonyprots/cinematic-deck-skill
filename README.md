@@ -79,6 +79,10 @@ presenter drives with a clicker. Change one line of copy and only that line chan
   glances, gestures, a walk without sliding feet and hands that reach what they hold.
 - 🧱 **Materials and machines.** Wood, brick, marble, metal and cloth as recipes, floor reflections, painted hulls,
   foil, joints and wheels, beams of light, soft shadows, clear water.
+- 🌧️ **Weather.** Rain, snow and blown sand that begin on a click, stay out from under a roof and catch the light of
+  the lamps. A wall of sand can come from the horizon.
+- 🪟 **Things that get out of the way.** A house front melts to show the rooms, a window follows a person past columns,
+  a shelf dissolves before it hits the lens.
 - 🚀 **Smooth on stage.** Warm-up of shaders behind the loading screen, quality that adapts at rest, less heat while
   you talk, and a check that clicks through the show and reports every pause.
 - 🔇 **Silent by default.** Ask for sound and it comes from what physically happens on the screen, timed by the motion.
@@ -160,6 +164,27 @@ cp -R /tmp/cinematic-deck-skill/skills/cinematic-deck ~/.codex/skills/
 Point your agent at [`skills/cinematic-deck/SKILL.md`](skills/cinematic-deck/SKILL.md). The skill is plain
 Markdown, JavaScript and Python. It needs a shell, a browser it can drive headless and a way to look at images.
 
+## Updating
+
+Once per conversation the agent runs [`update_check.py`](skills/cinematic-deck/scripts/update_check.py). If a newer
+release is out, it tells you the number and asks. Nothing is updated without your yes. The command depends on how the
+skill was installed:
+
+| Installed with | Update |
+|---|---|
+| skills CLI, in a project | `npx skills update cinematic-deck -p -y` from the project folder |
+| skills CLI, for all projects | `npx skills update cinematic-deck -g -y` |
+| Claude Code plugin | `claude plugin update cinematic-deck@tonyprots`, then restart |
+| a clone of this repository | `git pull --ff-only` in the clone |
+| `cp -R`, as shown above | delete `/tmp/cinematic-deck-skill` and repeat the two commands |
+
+- An update replaces the files of the skill. If you edited them, save your version first.
+- Shows you have already made keep their own copy of the engine and do not change. When a release improves the engine,
+  its notes list the files to copy.
+- GitHub is asked at most once a week, for the number of the latest release. Nothing about your shows is sent.
+  To turn the check off, set `CINEMATIC_DECK_NO_UPDATE_CHECK=1`.
+- Versions before 1.6.0 cannot check for themselves: update them once by hand with the same commands.
+
 ## What's inside
 
 | Path | Contents |
@@ -170,12 +195,14 @@ Markdown, JavaScript and Python. It needs a shell, a browser it can drive headle
 | [`assets/starter/`](skills/cinematic-deck/assets/starter), [`scripts/new-show.sh`](skills/cinematic-deck/scripts/new-show.sh) | A ready project: engine, build, notes, public copy, three example scenes |
 | [`figure.js`](skills/cinematic-deck/assets/figure.js), [`wardrobe.js`](skills/cinematic-deck/assets/wardrobe.js) | Procedural people and their clothes |
 | [`surfaces.js`](skills/cinematic-deck/assets/surfaces.js), [`hardware.js`](skills/cinematic-deck/assets/hardware.js), [`air.js`](skills/cinematic-deck/assets/air.js) | Materials, machine parts, light in the air |
+| [`weather.js`](skills/cinematic-deck/assets/weather.js), [`see-through.js`](skills/cinematic-deck/assets/see-through.js) | Rain, snow and sand, obstacles that dissolve |
 | [`scripts/rehearse.py`](skills/cinematic-deck/scripts/rehearse.py) | Captures every stop and seam of a show through a small capture contract |
 | [`scripts/deck-checks/`](skills/cinematic-deck/scripts/deck-checks) | Contact sheets, text gaps, contrast, motion and seam checks, live smoothness, the cost of a frame by object, the public copy and the spare deck |
 | [`scripts/score-profile.py`](skills/cinematic-deck/scripts/score-profile.py), [`take.py`](skills/cinematic-deck/scripts/take.py) | Timing profile of a show, long-take study |
 | [`scripts/film.py`](skills/cinematic-deck/scripts/film.py) | The show as an MP4 |
 | [`scripts/render-iris.py`](skills/cinematic-deck/scripts/render-iris.py) | Optional Blender render of an iris transition |
-| [`tests/`](tests) | Regression tests for timing, delivery, text checks and browser playback |
+| [`scripts/update_check.py`](skills/cinematic-deck/scripts/update_check.py) | Tells the agent about a newer release and the command to install it |
+| [`tests/`](tests) | Regression tests for timing, delivery, text checks, updates and browser playback |
 
 ### Test a change to the skill
 

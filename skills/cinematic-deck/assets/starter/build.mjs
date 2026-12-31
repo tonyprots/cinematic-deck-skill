@@ -14,12 +14,12 @@ const r = await esbuild.build({
 // Catch an accidental direct import even when the words never appear on screen.
 if (PUBLIC && r.metafile.inputs['src/notes.js']) throw new Error('Public build imports src/notes.js. Use #notes.');
 const modules = new Set(Object.values(r.metafile.outputs).flatMap(o => Object.keys(o.inputs).map(f => path.basename(f))));
-const notices = ['licenses/LICENSE-cinematic-deck', 'node_modules/three/LICENSE'];
+const notices = new Set(['licenses/LICENSE-cinematic-deck', 'node_modules/three/LICENSE']);
 for (const [file, licence] of Object.entries({
   'soft-shadow.js': 'scenewright', 'air.js': 'michaelheina-threejs-cinematic',
-  'clear-water.js': 'clearwater', 'procedural-worlds.js': 'hash-without-sine',
-})) if (modules.has(file)) notices.push('licenses/LICENSE-' + licence);
-const licences = notices.map(file => fs.readFileSync(at(file), 'utf8').trim()).join('\n\n');
+  'clear-water.js': 'clearwater', 'weather.js': 'rover-rally', 'see-through.js': 'rover-rally hash-without-sine', 'procedural-worlds.js': 'hash-without-sine',
+})) if (modules.has(file)) for (const name of licence.split(' ')) notices.add('licenses/LICENSE-' + name);
+const licences = [...notices].map(file => fs.readFileSync(at(file), 'utf8').trim()).join('\n\n');
 const fonts = fs.readdirSync(at('fonts')).filter(f => /\.(woff2|ttf|otf)$/.test(f)).map(f => { const m = f.match(/^(.+?)-(\d{3})(?:-(\d{3}))?(?:\.[\w-]+)?\.(woff2|ttf|otf)$/); if (!m) throw new Error(`fonts/${f}: name it Name-700.woff2, Name-400-900.woff2 or Name-700.latin.woff2`); return `@font-face{font-family:"${m[1]}";font-weight:${m[2]}${m[3] ? ' ' + m[3] : ''};src:url(data:font/${m[4]};base64,${fs.readFileSync(at('fonts/' + f)).toString('base64')}) format("${{ woff2: 'woff2', ttf: 'truetype', otf: 'opentype' }[m[4]]}")}`; }).join('');
 const html = `<!doctype html><html lang="${lang}" data-audience="${PUBLIC ? 'public' : 'presenter'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><link rel="icon" href="data:image/svg+xml,${encodeURIComponent(icon)}">
 <template id="show-licenses">${licences.replaceAll('&', '&amp;').replaceAll('<', '&lt;')}</template>

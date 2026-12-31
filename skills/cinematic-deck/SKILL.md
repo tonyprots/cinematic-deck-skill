@@ -19,6 +19,8 @@ Let the audience witness a change and infer the point. Keep the presenter in con
 
 Keep an existing project's engine and approved content unless the user asks for a change. A new WebGL show uses the starter. Open references only as their subjects come up.
 
+**New version of the skill.** Once per conversation, at the start, run `python3 <skill folder>/scripts/update_check.py`. It asks GitHub at most once a week and is usually silent. If it prints a new version, tell the user the number and ask whether to update now. On a yes, first warn that the update replaces the skill's files together with any edits made in them, then run the printed command and run the check again with `--now`. Silence means the update is in place: reread this file and go on. The same message means it is not, for example because the install is pinned to an old tag: say so and work with the current version. For a Claude Code plugin trust the answer of the command itself, since the new version loads after a restart. On a no, or without an answer, work with the current version and do not bring it up again in this conversation. Never update without consent. Existing shows keep their own copy of the engine and do not change.
+
 ## Storyboard
 
 For a new show, establish the audience, decision or discovery, deadline, running time and source material. For a business deck, use a few worlds, often one per act. Preserve chart values, units, signs and sources. Derive related numbers and visible quantities from one model. Mark where observation gives way to assumption or forecast.
@@ -50,11 +52,11 @@ Show the sheet for approval before starting 3D, unless the user has already appr
 | Subject | Open when needed |
 |---|---|
 | Rendering, physical fields, optics, ocean, space | [Stagecraft](references/stagecraft.md), [procedural studies](references/procedural-worlds.md) |
-| Camera paths and transitions | [Long takes](references/long-take.md), [engine transitions](references/engine.md#transitions), [material cuts](assets/material-cut.js) |
+| Camera paths, a wall or object in the way, transitions | [Long takes](references/long-take.md), [engine transitions](references/engine.md#transitions), [material cuts](assets/material-cut.js) |
 | Surfaces, grain, floor reflections and vegetation | [Surfaces](references/surfaces.md), [vegetation](references/vegetation.md) |
 | People, clothing, gaze, walking and grip | [Figures](references/figures.md) |
 | Machines, vehicles and mechanisms | [Hardware](references/hardware.md) |
-| Light beams, glow, soft shadows and water | [Light and air](references/light-and-air.md) |
+| Light beams, glow, soft shadows, rain, snow, dust storms and water | [Light and air](references/light-and-air.md) |
 
 Run large studies in a browser and inspect only the functions you need. Use small sheets for composition and full-size frames for type, contact, texture and flicker.
 
